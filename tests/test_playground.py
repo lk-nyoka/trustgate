@@ -125,3 +125,53 @@ def test_idle_visitors_are_purged():
     before = len(env.svc.policies)
     assert TestClient(c.app).get("/try").status_code == 200  # purged to make room
     assert len(env.svc.policies) == before
+
+
+# ---- a slow or failing model must never hang or break the demo -------------------------------
+import time as _time
+
+from trustgate.policy_author import DraftError
+
+
+class _Slow:
+    name, provider_name = "gemini", "Gemini"
+
+    def draft(self, text, registry):
+        _time.sleep(3)
+        return {"max_single_purchase": 100}
+
+
+class _Boom(_Slow):
+    def draft(self, text, registry):
+        raise RuntimeError("network down")
+
+
+class _Bad(_Slow):
+    def draft(self, text, registry):
+        raise DraftError("draft rejected: max_single_purchase cannot exceed 2000")
+
+
+def _draft_with(drafter, **kw):
+    _, _, c = make(drafter=drafter, **kw)
+    c.get("/try")
+    r = c.post("/try/api/policy/draft", json={"text": "Allow flights under $400. Ask me above $150."}, headers={"X-Try": "1"})
+    return r
+
+
+def test_slow_model_falls_back_to_rule_parser_quickly():
+    started = _time.time()
+    r = _draft_with(_Slow(), model_timeout=0.3)
+    assert r.status_code == 200 and _time.time() - started < 2.5
+    body = r.json()
+    assert body["source"] == "scripted" and any("did not answer in time" in n for n in body["ignored"])
+
+
+def test_crashing_model_falls_back_to_rule_parser():
+    r = _draft_with(_Boom())
+    assert r.status_code == 200 and r.json()["source"] == "scripted"
+    assert any("unavailable" in n for n in r.json()["ignored"])
+
+
+def test_model_draft_rejected_by_validation_is_shown_not_hidden():
+    r = _draft_with(_Bad())
+    assert r.status_code == 422 and "cannot exceed" in r.json()["detail"]

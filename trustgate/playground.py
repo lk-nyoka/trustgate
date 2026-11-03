@@ -82,8 +82,9 @@ class Visitor:
 
 class Playground:
     def __init__(self, svc, template_policy, mode="fake", max_visitors=300, max_runs_per_visitor=30,
-                 max_runs_total=None, idle_seconds=3 * 3600, drafter=None, max_llm_per_visitor=6, max_llm_total=300):
+                 max_runs_total=None, idle_seconds=3 * 3600, drafter=None, model_timeout=15, max_llm_per_visitor=6, max_llm_total=300):
         self.svc, self.template, self.mode = svc, template_policy, mode
+        self.model_timeout = model_timeout
         self.drafter, self.max_llm_v, self.max_llm_total, self.llm_total = drafter or ScriptedDrafter(), max_llm_per_visitor, max_llm_total, 0
         self.max_visitors, self.max_runs = max_visitors, max_runs_per_visitor
         self.max_total = max_runs_total if max_runs_total is not None else (150 if mode == "sandbox" else 2000)
@@ -132,12 +133,35 @@ class Playground:
         v.runs += 1
 
     # ---- policy drafting (AI drafts, human activates, code enforces) ----------------------
+    def _ask_drafter(self, text):
+        """Ask the configured drafter with a hard time limit. A slow or failing model must never hang the
+        demo: fall back to the built-in rule parser and say so. Returns (raw_fields, source, note)."""
+        if self.drafter.name == "scripted":
+            return self.drafter.draft(text, self.svc.registry), "scripted", None
+        box = {}
+
+        def work():
+            try:
+                box["raw"] = self.drafter.draft(text, self.svc.registry)
+            except Exception as exc:  # noqa: BLE001 - any model/network failure degrades to the parser
+                box["err"] = exc
+
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+        t.join(self.model_timeout)
+        if "raw" in box:
+            return box["raw"], self.drafter.name, None
+        if isinstance(box.get("err"), DraftError):
+            raise box["err"]  # the model answered, but its draft was rejected by validation: show that honestly
+        why = "did not answer in time" if t.is_alive() else "was unavailable"
+        return ScriptedDrafter().draft(text, self.svc.registry), "scripted", f"The model {why}, so the built-in rule parser was used."
+
     def draft_policy(self, v, text=None, preset_name=None):
         if preset_name:
             if preset_name not in PRESETS:
                 raise KeyError(preset_name)
             label, raw = PRESETS[preset_name]
-            source = "preset"
+            source, note = "preset", None
         else:
             text = (text or "").strip()
             if not text:
@@ -150,11 +174,12 @@ class Playground:
                         raise Busy("AI drafting limit reached for this session. Choose a preset or reload.")
                     v.llm_calls += 1
                     self.llm_total += 1
-            raw, label, source = self.drafter.draft(text, self.svc.registry), text, self.drafter.name
+            raw, source, note = self._ask_drafter(text)
+            label = text
         fields = validate_draft(raw, self.svc.registry)  # code, not the model, decides what is allowed
         draft_id, changes = self.svc.create_policy_draft(v.session, v.policy_id, fields, label, source)
         v.draft = draft_id
-        return {"label": label, "summary": _change_lines(changes), "ignored": [], "source": source,
+        return {"label": label, "summary": _change_lines(changes), "ignored": [note] if note else [], "source": source,
                 "model": getattr(self.drafter, "provider_name", None) if source not in ("preset", "scripted") else None}
 
     def activate_policy(self, v):

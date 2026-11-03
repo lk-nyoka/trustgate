@@ -2,14 +2,14 @@
 
 PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How TrustGate works</title><style>
-:root{--bg:#0a0c12;--fg:#ecebe6;--mut:#8d95a8;--line:#222a3b;--card:#10141d;--acc:#818cf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--mono:ui-monospace,Menlo,Consolas,monospace}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 480px at 75% -8%,#1a2048 0,var(--bg) 62%) fixed;color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+:root{--bg:#020c24;--fg:#f2f6fc;--mut:#9db1d3;--line:#17305e;--card:#061a3f;--acc:#009CDE;--ok:#3ddc97;--warn:#FFC439;--bad:#ff7a7a;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 480px at 75% -8%,#0a2a66 0,var(--bg) 62%) fixed;color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--acc)}.wrap{max-width:860px;margin:0 auto;padding:0 24px 90px}.nav{display:flex;justify-content:space-between;padding:20px 0;max-width:1100px;margin:0 auto;padding-left:24px;padding-right:24px}
 .nav nav{display:flex;gap:22px}.nav nav a{color:var(--mut);text-decoration:none}.nav nav a:hover{color:var(--fg)}
 h1{font-size:clamp(34px,5vw,56px);line-height:1.05;letter-spacing:-.025em;margin:36px 0 14px}h1 span{color:var(--acc)}
 h2{font-size:30px;letter-spacing:-.015em;margin:64px 0 10px}h3{font-size:18px;margin:26px 0 6px}.lead{font-size:21px;color:#c9cde0}p,li{color:#c3c8da}.mut{color:var(--mut)}
 .eyebrow{color:var(--acc);font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;margin:0}
-.cta{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 8px}.btn{display:inline-block;padding:12px 22px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none}.btn.go{background:var(--acc);border-color:var(--acc);color:#0a0c12;font-weight:700}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 8px}.btn{display:inline-block;padding:12px 22px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none}.btn.go{background:#FFC439;border-color:#FFC439;color:#001435;font-weight:700}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}.box b{display:block;margin-bottom:4px}
 .box.ok{border-color:var(--ok)}.box.warn{border-color:var(--warn)}.box.bad{border-color:var(--bad)}.box.ok b{color:var(--ok)}.box.warn b{color:var(--warn)}.box.bad b{color:var(--bad)}
 .flow{display:flex;flex-direction:column;gap:0;margin:18px 0}.flow div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.flow div+div{margin-top:22px;position:relative}
@@ -92,7 +92,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0}td,th{text-align:left;pa
 <table><tr><th>Claim</th><th>Evidence</th></tr>
 <tr><td>Two governed payments completed in PayPal Sandbox</td><td>A live check on 6 Oct 2026 completed a $180 payment (allowed) and a $320 payment (after human approval), re-read both from PayPal, and confirmed the amounts and currencies.</td></tr>
 <tr><td>Held and blocked requests create no order</td><td>The same live check confirmed no PayPal order exists for either.</td></tr>
-<tr><td>Behaviour is tested</td><td>215 automated tests pass in CI: policy, approval separation, idempotency, payment verification, the HTTP layer and the UI.</td></tr></table>
+<tr><td>Behaviour is tested</td><td>218 automated tests pass in CI: policy, approval separation, idempotency, payment verification, the HTTP layer and the UI.</td></tr></table>
 <div class="note"><strong>Honest limits.</strong> This is a hackathon prototype. Purchase requests, approvals and sessions live in memory (a restart clears pending approvals; the audit history can be persisted to a file). The page scanner is a heuristic, not a complete injection detector, and we make no detection-rate claim. The AI paths have been exercised with scripted and stub models, not measured against a hosted model, so we publish no model-quality claims. All merchants are fictional, PayPal webhooks are not implemented, and there is one demo account owner.</div>
 
 <h2>What&rsquo;s next</h2>

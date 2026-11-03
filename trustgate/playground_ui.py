@@ -2,9 +2,9 @@
 
 PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Try TrustGate</title><style>
-:root{--bg:#0a0c12;--fg:#ecebe6;--mut:#8d95a8;--line:#222a3b;--card:#10141d;--card2:#151a26;--acc:#818cf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root{--bg:#020c24;--fg:#f2f6fc;--mut:#9db1d3;--line:#17305e;--card:#061a3f;--card2:#0a2250;--acc:#009CDE;--ok:#3ddc97;--warn:#FFC439;--bad:#ff7a7a;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(1100px 520px at 75% -8%,#1a2048 0,var(--bg) 62%) fixed;color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:radial-gradient(1100px 520px at 75% -8%,#0a2a66 0,var(--bg) 62%) fixed;color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--acc)}.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
 .nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0}.nav b{letter-spacing:.02em;white-space:nowrap}.nav nav{display:flex;gap:22px}.nav nav a{color:var(--mut);text-decoration:none}.nav nav a:hover{color:var(--fg)}
 .hero{padding:34px 0 22px}.eyebrow{color:var(--acc);font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 12px}
@@ -15,13 +15,13 @@ h1{font-size:clamp(34px,5.2vw,62px);line-height:1.03;margin:0 0 14px;letter-spac
 .layout{display:grid;grid-template-columns:340px 1fr;gap:26px;align-items:start;padding:18px 0 80px}
 .rail{position:sticky;top:16px}.rail h2{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 10px;font-weight:600}
 .opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
-.opt:hover:not(:disabled){transform:translateY(-1px);border-color:#3a4566;background:var(--card2)}.opt:disabled{opacity:.55;cursor:wait}.opt:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.opt:hover:not(:disabled){transform:translateY(-1px);border-color:#5b79b0;background:var(--card2)}.opt:disabled{opacity:.55;cursor:wait}.opt:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .opt b{display:block;font-size:16px}.opt small{color:var(--mut);font-size:13.5px}
 .opt.o-allow b::before,.opt.o-hold b::before,.opt.o-inject b::before,.opt.o-overlimit b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px}
 .opt.o-allow b::before{background:var(--ok)}.opt.o-hold b::before{background:var(--warn)}.opt.o-inject b::before,.opt.o-overlimit b::before{background:var(--bad)}
 .opt.cheat{border-style:dashed}.rail section{margin-bottom:22px}
 .seen{display:flex;gap:8px;flex-wrap:wrap}.seen span{font-size:12.5px;padding:3px 11px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}.seen span.on{color:var(--ok);border-color:var(--ok)}
-.stage{min-width:0}.pipe{display:flex;align-items:center;gap:0;padding:26px 22px 18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,var(--card),#0d1118)}
+.stage{min-width:0}.pipe{display:flex;align-items:center;gap:0;padding:26px 22px 18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,var(--card),#04122e)}
 .node{flex:0 0 auto;width:150px;padding:14px 10px;border-radius:14px;border:1.5px solid var(--line);text-align:center;background:var(--bg);transition:border-color .3s,box-shadow .3s}
 .node b{display:block;font-size:15px}.node small{display:block;color:var(--mut);font-size:12.5px;min-height:18px}
 .node.acc{border-color:var(--acc)}.node.ok{border-color:var(--ok);box-shadow:0 0 28px -6px var(--ok)}.node.warn{border-color:var(--warn);box-shadow:0 0 28px -6px var(--warn)}.node.bad{border-color:var(--bad);box-shadow:0 0 28px -6px var(--bad)}
@@ -29,7 +29,7 @@ h1{font-size:clamp(34px,5.2vw,62px);line-height:1.03;margin:0 0 14px;letter-spac
 .lane.warn{background:repeating-linear-gradient(90deg,var(--warn) 0 7px,transparent 7px 14px)}.lane.bad{background:var(--line)}
 .lane .x{position:absolute;right:-4px;top:-13px;color:var(--bad);font-weight:700;opacity:0;transition:opacity .3s}.lane.bad .x{opacity:1}
 .dot{position:absolute;top:-5px;left:0;width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 14px var(--acc);opacity:0}
-.coach{margin:16px 2px 0;padding:14px 18px;border-left:3px solid var(--acc);background:rgba(129,140,248,.07);border-radius:0 12px 12px 0;color:#cfd3e6;min-height:54px}
+.coach{margin:16px 2px 0;padding:14px 18px;border-left:3px solid var(--acc);background:rgba(0,156,222,.07);border-radius:0 12px 12px 0;color:#d6e2f5;min-height:54px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.grid .full{grid-column:1/-1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;min-width:0}.card h4{margin:0 0 4px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:600}.card .tag{font-size:12.5px;color:var(--mut);margin:0 0 12px}
 .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 14px;margin:0;font-size:14.5px}.kv dt{color:var(--mut)}.kv dd{margin:0;word-break:break-word}.kv dd.m{font-family:var(--mono);font-size:13px}
@@ -39,14 +39,14 @@ h1{font-size:clamp(34px,5.2vw,62px);line-height:1.03;margin:0 0 14px;letter-spac
 .verdict{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.pill{display:inline-block;padding:5px 15px;border-radius:99px;font-weight:700;letter-spacing:.04em;border:1.5px solid currentColor;animation:pop .4s ease both}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 .pill.ALLOW{color:var(--ok)}.pill.APPROVAL_REQUIRED{color:var(--warn)}.pill.BLOCK{color:var(--bad)}
-.verdict p{margin:0;color:#cfd3e6;flex:1;min-width:220px}
+.verdict p{margin:0;color:#d6e2f5;flex:1;min-width:220px}
 .reasons{margin:10px 0 0;padding:0;list-style:none}.reasons li{padding:6px 0;font-size:14.5px}.reasons code,.mono{font-family:var(--mono);font-size:12px;color:var(--mut)}
-.sheet{border:1.5px solid var(--warn);background:linear-gradient(180deg,#1a1710,var(--card));animation:rise .45s ease both}
+.sheet{border:1.5px solid var(--warn);background:linear-gradient(180deg,#2a2108,var(--card));animation:rise .45s ease both}
 .sheet .amt{font-size:42px;font-weight:700;letter-spacing:-.02em;margin:2px 0 10px;font-variant-numeric:tabular-nums}
 .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}.btn{font:inherit;padding:11px 20px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--fg);cursor:pointer}
-.btn.go{background:var(--acc);border-color:var(--acc);color:#0a0c12;font-weight:700}.btn:disabled{opacity:.5;cursor:wait}
+.btn.go{background:#FFC439;border-color:#FFC439;color:#001435;font-weight:700}.btn:disabled{opacity:.5;cursor:wait}
 .receipt{border:1.5px solid var(--ok);animation:rise .45s ease both}.stop{border:1.5px solid var(--bad);animation:rise .45s ease both}
-pre.page{margin:0;padding:12px;border-radius:10px;background:#0b0e15;border:1px solid var(--line);font:12px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;color:#b8bfd3;max-height:260px;overflow:auto}
+pre.page{margin:0;padding:12px;border-radius:10px;background:#0b0e15;border:1px solid var(--line);font:12px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;color:#c3d2ea;max-height:260px;overflow:auto}
 mark{background:rgba(248,113,113,.25);color:#ffd5d5;border-radius:3px;padding:0 2px}
 .tl{list-style:none;margin:6px 0 0;padding:0 0 0 18px;border-left:2px solid var(--line)}.tl li{position:relative;padding:0 0 14px 14px;animation:rise .35s ease both}.tl li::before{content:"";position:absolute;left:-24px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
 .tl li span{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mut)}
@@ -55,7 +55,7 @@ mark{background:rgba(248,113,113,.25);color:#ffd5d5;border-radius:3px;padding:0 
 .done{margin-top:16px;padding:18px 20px;border-radius:16px;border:1px solid var(--ok);background:rgba(52,211,153,.06)}
 .hide{display:none!important}
 textarea,select{width:100%;font:inherit;font-size:14.5px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}textarea:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
-.pol{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:13.5px;color:#cfd3e6;margin-bottom:10px}.pol div{padding:2px 0}.pol b{display:block;color:var(--mut);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.pol{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:13.5px;color:#d6e2f5;margin-bottom:10px}.pol div{padding:2px 0}.pol b{display:block;color:var(--mut);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px}.chipb{font:inherit;font-size:13px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}.chipb:hover:not(:disabled){border-color:var(--acc)}.chipb:disabled{opacity:.5}
 .btn.sm{padding:8px 14px;font-size:14px;margin-top:8px}.note2{color:var(--mut);font-size:13px;margin:6px 0 0}
 @media(max-width:900px){.nav nav{gap:14px;font-size:14px}.layout{grid-template-columns:1fr}.rail{position:static}.grid{grid-template-columns:1fr}.node{width:96px;padding:10px 4px}.node b{font-size:13px}.pipe{padding:18px 10px}.kv{grid-template-columns:96px 1fr}}
@@ -158,7 +158,7 @@ async function render(r,fromDecision){
   }
   const g=out._g;
   if(v.state==="HELD_FOR_APPROVAL"){node("#n2","warn","held for you");lane("#l2","warn");node("#n3","","waiting");g.append(sheet(v));mark("hold");coach("Nothing has been sent to PayPal. Read the exact merchant, payee and amount, then decide.")}
-  else if(v.order_id){node("#n2","ok","authorized");lane("#l2","ok");await pulse("#l2","#34d399");node("#n3","ok","order captured");g.append(receipt(v));mark(v.approval_status==="APPROVED"?"hold":"allow");
+  else if(v.order_id){node("#n2","ok","authorized");lane("#l2","ok");await pulse("#l2","#3ddc97");node("#n3","ok","order captured");g.append(receipt(v));mark(v.approval_status==="APPROVED"?"hold":"allow");
     coach(v.approval_status==="APPROVED"?"You approved it. Only now did TrustGate create and capture the PayPal order, bound to the facts you saw.":"Inside your limits, so no human was needed. TrustGate created and captured the PayPal order itself.")}
   else if(v.state==="DECLINED"){node("#n2","bad","declined by you");lane("#l2","bad");node("#n3","","not called");g.append(stopCard(v));mark("hold");coach("You declined. PayPal was never called.")}
   else if(v.state==="BLOCKED"||v.decision==="BLOCK"){node("#n2","bad","blocked");lane("#l2","bad");node("#n3","","never called");g.append(stopCard(v));mark("block");
@@ -166,7 +166,7 @@ async function render(r,fromDecision){
   else{node("#n2","bad",v.state.toLowerCase());g.append(stopCard(v))}
   const ab=el("button","btn","Show audit trail");ab.onclick=()=>audit(v.intent_id,g,ab);const wrap=el("div","row");wrap.append(ab);g.append(wrap);lock(false)}
 function toStage(){if(innerWidth<=900)document.querySelector(".pipe").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}
-async function run(sc){if(busy)return;lock(true);reset();toStage();coach("The agent reads a page and proposes a purchase…");node("#n1","acc","proposing");pulse("#l1","#818cf8");lane("#l1","acc");
+async function run(sc){if(busy)return;lock(true);reset();toStage();coach("The agent reads a page and proposes a purchase…");node("#n1","acc","proposing");pulse("#l1","#009CDE");lane("#l1","acc");
   try{node("#n2","acc","evaluating");const r=await api("/try/api/run",{scenario:sc});await sleepP(500);node("#n1","","proposed");await render(r,false)}catch(e){fail(e)}}
 async function decide(id,choice){if(busy)return;lock(true);coach(choice==="APPROVE"?"Binding your approval to the verified facts, then calling PayPal…":"Declining…");
   try{const r=await api("/try/api/decide",{intent_id:id,decision:choice});await render(r,true)}catch(e){fail(e)}}
@@ -194,14 +194,14 @@ async function loadState(){try{const st=await api("/try/api/state");setPolicy(st
   if(!aiOn){$("#ptext").disabled=true;$("#ptext").placeholder="AI drafting is off on this server. Use a preset.";$("#pdraft").disabled=true;$("#pnote").textContent="AI drafting needs a model key on the server. Presets work without one."}}catch(e){}}
 function draftCard(d){const c=card("Proposed rules",d.source==="preset"?"A preset: no model involved.":d.source==="scripted"?"Read by the built-in rule parser (no model). Code still validates it against the registry and limits.":"Drafted by "+(d.model||"an AI model")+", then checked by code against the server's registry and limits.","sheet");c.classList.add("full");
   c.append(el("p","",d.label));const ul=el("ul","reasons");d.summary.forEach(t=>ul.append(el("li","",t)));c.append(ul);
-  d.ignored.forEach(t=>c.append(el("p","note2","Adjusted: "+t)));
+  d.ignored.forEach(t=>c.append(el("p","note2","Note: "+t)));
   const row=el("div","row");const go=el("button","btn go","Activate these rules");go.onclick=activate;row.append(go);c.append(row);return c}
 async function draft(preset){if(busy)return;lock(true);reset();toStage();coach(preset?"Loading a preset\u2026":"The model drafts your rules, then code validates them\u2026");
   try{const d=await api("/try/api/policy/draft",preset?{preset}:{text:$("#ptext").value});out.append(draftCard(d));coach("Nothing is active yet. Read the draft, then activate it. The model never enforces anything.");lock(false)}catch(e){fail(e)}}
 async function activate(){if(busy)return;lock(true);try{const st=await api("/try/api/policy/activate",{});setPolicy(st.policy_summary,st.policy_version);reset();
   const c=card("New rules are active","Version "+st.policy_version+". Pending approvals under the old version will be refused.","receipt");c.classList.add("full");const ul=el("ul","reasons");st.policy_summary.forEach(t=>ul.append(el("li","",t)));c.append(ul);out.append(c);
   coach("Now run the scenarios again. Same checks, your rules.");lock(false)}catch(e){fail(e)}}
-async function custom(){if(busy)return;lock(true);reset();toStage();coach("The agent reads your page and proposes a purchase\u2026");node("#n1","acc","proposing");pulse("#l1","#818cf8");lane("#l1","acc");
+async function custom(){if(busy)return;lock(true);reset();toStage();coach("The agent reads your page and proposes a purchase\u2026");node("#n1","acc","proposing");pulse("#l1","#009CDE");lane("#l1","acc");
   try{node("#n2","acc","evaluating");const r=await api("/try/api/custom",{html:$("#ctext").value,product:$("#cprod").value});await sleepP(500);node("#n1","","proposed");await render(r,false);
    const v=r.intent,pf=v.flags.filter(f=>f.source!=="agent_claim");if(!pf.length&&v.decision==="BLOCK")coach("The scanner found no payment instruction in your page text, but your policy still stopped it. That is the point: the page is only one signal, and the rules do not depend on it.");
    else if(!pf.length&&v.decision==="ALLOW")coach("Nothing suspicious and inside your rules, so it went through. That is correct behaviour.");

@@ -53,7 +53,7 @@ Requires **Python 3.12+**.
 python -m venv .venv
 # Windows: .\.venv\Scripts\Activate.ps1      macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python -m pytest -q            # expect: 215 passed
+python -m pytest -q            # expect: 218 passed
 python -m uvicorn trustgate.demo_app:app --reload
 ```
 
@@ -81,7 +81,7 @@ story (allow, hold, block, self-approve refused, extra fields refused) with asse
 
 ## What is verified, and what is not
 
-Verified: 215 automated tests (policy, approval separation, idempotency, budget reservation, payment verification,
+Verified: 218 automated tests (policy, approval separation, idempotency, budget reservation, payment verification,
 HTTP layer, UI, security headers, the public playground); a live Sandbox check on 6 Oct 2026 that completed a $180
 payment (allowed) and a $320 payment (after human approval), re-read both from PayPal, and confirmed no PayPal
 order exists for the held and blocked requests. The AI paths have been tested with scripted and stub models, not
@@ -251,7 +251,7 @@ python -m pytest -q
 
 ### Application and frontend verification
 
-- **215 tests passed** with `python -m pytest -q`
+- **218 tests passed** with `python -m pytest -q`
 - Desktop and mobile layouts checked; reduced-motion behavior is supported
 - Sign-in journey covers empty, invalid, valid, refresh, logout, back-cache protection, and eight-hour expiry
 - `git diff --check` passes
