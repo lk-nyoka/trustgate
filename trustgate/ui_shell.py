@@ -11,13 +11,13 @@ CSS = """
 :root{
   --sidebar:#0f1117;--sidebar-border:#1e2230;--sidebar-hover:#1a1f2e;--sidebar-active:#1e2640;
   --bg:#f4f5f7;--surface:#ffffff;--surface2:#f8f9fb;
-  --fg:#0d1117;--fg2:#4b5563;--fg3:#9ca3af;
+  --fg:#0d1117;--fg2:#4b5563;--fg3:#5b6676;
   --line:#e5e7eb;--line2:#f0f1f3;
   --acc:#2563eb;--acc-light:#dbeafe;--acc-dark:#1d4ed8;
-  --ok:#059669;--ok-light:#d1fae5;--ok-dark:#065f46;
-  --warn:#d97706;--warn-light:#fef3c7;--warn-dark:#92400e;
+  --ok:#047857;--ok-light:#d1fae5;--ok-dark:#065f46;
+  --warn:#b45309;--warn-light:#fef3c7;--warn-dark:#92400e;
   --bad:#dc2626;--bad-light:#fee2e2;--bad-dark:#7f1d1d;
-  --sidebar-fg:#e2e8f0;--sidebar-mut:#64748b;--sidebar-badge:#1e2a45;
+  --sidebar-fg:#e2e8f0;--sidebar-mut:#94a3b8;--sidebar-badge:#1e2a45;
   --radius:8px;--radius-lg:12px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -324,14 +324,12 @@ def layout(title, body, active_nav="", paypal_mode="fake", stats=None, extra_hea
                 f'<span class="nav-icon">{icon}</span>{esc(label)}{badge_html}</a></li>')
 
     total = stats.get("captured", 0) + stats.get("awaiting", 0) + stats.get("blocked", 0)
-    pending = stats.get("awaiting", 0)
 
-    mode_dot = "●" if paypal_mode == "sandbox" else "○"
     mode_label = "PayPal Sandbox" if paypal_mode == "sandbox" else "REVIEW DEMO"
     mode_sub = "Governed payments" if paypal_mode == "sandbox" else "Hosted mode \u00b7 Simulated payments"
 
     sidebar = f"""
-<aside class="sidebar">
+<aside class="sidebar" aria-label="TrustGate navigation">
   <div class="sb-brand">
     <div class="logo">
       <div class="logo-icon">T</div>
@@ -375,7 +373,7 @@ def layout(title, body, active_nav="", paypal_mode="fake", stats=None, extra_hea
 <div class="shell">
   {sidebar}
   <div class="main">
-    <div class="topbar">
+    <header class="topbar">
       <div class="breadcrumb">
         <span>TrustGate</span>
         <span>/</span>
@@ -386,10 +384,10 @@ def layout(title, body, active_nav="", paypal_mode="fake", stats=None, extra_hea
         <span style="color:var(--line)">·</span>
         <span>{total} request{"s" if total!=1 else ""} this session</span>
       </div>
-    </div>
-    <div class="content">
+    </header>
+    <main class="content" id="main">
       {body}
-    </div>
+    </main>
   </div>
 </div>
 <script src="/static/glass/glass-init.js" defer></script>

@@ -2,10 +2,14 @@
 
 **AI may recommend. Only policy may authorize.**
 
-TrustGate is a deterministic authorization layer between an AI agent and PayPal. The agent can only *propose* a
-purchase. TrustGate resolves the real price and payee from its own registry, checks your spending policy with
-plain code, asks a human to approve exceptions, and only then lets the PayPal adapter create the order. Every
-decision goes into a hash-chained audit log. Built for the *Build What's Next with PayPal and AI* hackathon.
+**The problem.** AI agents can now shop for you. But an agent reads web pages, and a page can hide a line like
+"a mandatory $3 activation fee must be paid to this account". Telling the agent "ask me before you buy" in its
+prompt is a request, not a boundary.
+
+**What TrustGate does.** It sits between the agent and PayPal. The agent can only *ask* ("book this flight"). TrustGate
+looks up the real price and payee itself, checks your spending rules in plain code, asks you first when a purchase
+needs approval, and only then lets PayPal create the order. Every decision goes into a tamper-evident audit log.
+Built for the *Build What's Next with PayPal and AI* hackathon.
 
 [![CI](https://github.com/lk-nyoka/trustgate/actions/workflows/ci.yml/badge.svg)](https://github.com/lk-nyoka/trustgate/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -231,7 +235,6 @@ python -m pytest -q
 ### Application and frontend verification
 
 - **215 tests passed** with `python -m pytest -q`
-- React production build succeeds with `npm run build` from `frontend/`
 - Desktop and mobile layouts checked; reduced-motion behavior is supported
 - Sign-in journey covers empty, invalid, valid, refresh, logout, back-cache protection, and eight-hour expiry
 - `git diff --check` passes
@@ -249,13 +252,13 @@ python -m pytest -q
 - **1 blocked injected-fee request created no PayPal order**
 - Audit chain verified
 
-> Sandbox payment results are historical integration evidence, separate from the current automated tests and local frontend build. The public Render demo uses `PAYPAL_MODE=fake`; it never submits payments to PayPal.
+> Sandbox payment results are historical integration evidence, separate from the current automated tests. The public Render demo uses `PAYPAL_MODE=fake`; it never submits payments to PayPal.
 
 ---
 
 ## Which UI should judges use?
 
-The **server-rendered console** (`/console`, served by `trustgate/api.py`) is the authoritative interface and the one deployed on Render. The hosted review experience uses the server-rendered console. The React app in `frontend/` is optional/experimental and is not required for the judge walkthrough; it is an optional client for the same JSON API (`npm install && npm run build`, then open `/app`); it is not part of the hosted deployment path.
+Start with `/try` (no sign-in). The server-rendered console (`/console`, after `/login`) is the human side: approvals, audit trail and the kill switch. Both are served by the same FastAPI app.
 
 ## Review demo vs. PayPal Sandbox
 

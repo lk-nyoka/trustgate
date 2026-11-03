@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0}td,th{text-align:left;pa
 @media(max-width:760px){.three{grid-template-columns:1fr}}
 </style></head><body>
 <header class="nav"><b>TrustGate</b><nav><a href="/">Overview</a><a href="/try">Try it</a><a href="/login">Human console</a>__REPO__</nav></header>
-<div class="wrap">
+<main class="wrap" id="main">
 <p class="eyebrow">How it works</p>
 <h1>AI may recommend.<br><span>Only policy may authorize.</span></h1>
 <p class="lead">TrustGate sits between an AI agent and PayPal. The agent can ask to buy something. Deterministic code decides whether that payment is ever attempted, a human approves the exceptions, and every decision leaves evidence.</p>
@@ -98,7 +98,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0}td,th{text-align:left;pa
 <h2>What&rsquo;s next</h2>
 <p>PayPal webhooks, a database for requests and approvals, multiple users, and published red-team results on real models.</p>
 <div class="cta"><a class="btn go" href="/try">Try it now</a><a class="btn" href="/">Back to overview</a></div>
-</div></body></html>"""
+</main></body></html>"""
 
 
 def how_page(repo_url=None):

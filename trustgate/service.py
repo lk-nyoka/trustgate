@@ -1,4 +1,4 @@
-"""Trust middleware core: intents, decisions, approvals, execution, audit.
+"""TrustGate core: intents, decisions, approvals, execution, audit.
 
 Principals are separate: an agent API key can only call propose_purchase. Approval,
 policy confirmation and revocation need a human session token. The agent never

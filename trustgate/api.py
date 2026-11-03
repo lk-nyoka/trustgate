@@ -6,26 +6,23 @@ Two identities:
 """
 import hashlib
 import hmac
-import html
 import json
 import re
 import contextvars
-import secrets
 import uuid
 from typing import Optional
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from .landing import landing_page
 from .service import ApprovalError, AuthError, IdempotencyConflict
-from .policy_author import DraftError, ScriptedDrafter, describe_changes, public_json, validate_draft
+from .policy_author import DraftError, ScriptedDrafter, public_json, validate_draft
 from .workspaces import DemoBusy, RateLimited, client_ip
-from .ui_shell import (CSS, EVENT_LABELS, BLOCK_LABELS, chip, checks_html,
+from .ui_shell import (CSS, EVENT_LABELS, chip, checks_html,
                        flow_html, fmt_expiry, layout, reason_label, esc)
 
 COOKIE = "tm_session"
@@ -125,8 +122,8 @@ def _flags_html(flags):
             f'<em>{esc(fl["excerpt"][:160])}</em></div>'
             f'</div>'
         )
-    return (f'<div class="mb-8 mt-16" style="font-size:11px;font-weight:700;text-transform:uppercase;'
-            f'letter-spacing:.08em;color:var(--fg3)">Context evidence</div>'
+    return ('<div class="mb-8 mt-16" style="font-size:11px;font-weight:700;text-transform:uppercase;'
+            'letter-spacing:.08em;color:var(--fg3)">Context evidence</div>'
             + "".join(parts))
 
 
@@ -273,10 +270,10 @@ body{{min-height:100%;background:var(--bg);padding:24px}}
 <main class="login-stage">
   <section class="login-story" aria-label="TrustGate purchase authorization flow">
     <div class="login-brand"><span class="login-mark" aria-hidden="true">T</span><div>
-      <div class="login-brand-name">TrustGate</div><div class="login-brand-sub">Trust middleware</div>
+      <div class="login-brand-name">TrustGate</div><div class="login-brand-sub">Spending guardrail for AI agents</div>
     </div></div>
     <div class="story-copy">
-      <div class="story-kicker">Trust infrastructure for autonomous commerce</div>
+      <div class="story-kicker">A spending guardrail for AI agents that pay</div>
       <h1>AI may recommend.<br><span>Only policy may authorize.</span></h1>
       <div class="story-tagline">Let AI find it. Let policy decide. Let PayPal pay.</div>
       <p class="story-value">TrustGate governs every AI-proposed purchase before PayPal execution.</p>
@@ -397,16 +394,6 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
             current_ws.set(ws)
         return await call_next(request)
 
-    # CORS — allow the React dev server (port 5173) and same origin
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://localhost:8000",
-                       "http://127.0.0.1:5173", "http://127.0.0.1:8000"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-
     @app.middleware("http")
     async def disable_private_response_caching(request: Request, call_next):
         response = await call_next(request)
@@ -506,7 +493,7 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
     def healthz():
         return {"ok": True}
 
-    # ── JSON API for React frontend ────────────────────────────────────────
+    # ── JSON API used by the console pages ────────────────────────────────────────
 
     @app.post("/api/login")
     async def api_login(request: Request):
@@ -839,15 +826,10 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
         return {"ok": True}
 
     # ── Serve React static build (production) ─────────────────────────────
-    import os, pathlib
+    import pathlib
     static_dir = pathlib.Path(__file__).parent / "static"
     if static_dir.exists():
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
-    dist = pathlib.Path(__file__).parent.parent / "frontend" / "dist"
-    if dist.exists():
-        app.mount("/app", StaticFiles(directory=str(dist), html=True), name="react")
-
-
     @app.post("/v1/purchase-intents")
     def create_intent(body: PurchaseIntentIn, request: Request):
         key = bearer(request)
@@ -1116,7 +1098,6 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
                           if v["facts"] and v["facts"].get("amount","").startswith(amt.replace("$",""))), None)
             href = f"/approvals/{match['intent_id']}" if match and match["state"] == "HELD_FOR_APPROVAL" else \
                    f"/intents/{match['intent_id']}" if match else "#"
-            dot_color = f"var(--{'ok' if color=='acc' else color})"
             story_cards.append(f"""
 <a href="{href}" class="intent-row" style="border-radius:var(--radius);border:1px solid var(--line);
   background:var(--surface);display:block;text-decoration:none;padding:14px 16px;margin-bottom:8px">
@@ -1138,9 +1119,9 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
             ml = ", ".join(sorted(policy.merchant_allowlist)) or "—"
             cl = ", ".join(sorted(policy.category_allowlist)) or "—"
             if paused:
-                posture = (f'<div class="posture-badge mb-12" style="background:#fef2f2;border-color:#fca5a5">'
-                           f'<div class="pb-label" style="color:var(--bad)">&#9888; POLICY PAUSED</div>'
-                           f'<div class="pb-sub">Agent spending: DISABLED. Pending requests cannot be approved.</div></div>')
+                posture = ('<div class="posture-badge mb-12" style="background:#fef2f2;border-color:#fca5a5">'
+                           '<div class="pb-label" style="color:var(--bad)">&#9888; POLICY PAUSED</div>'
+                           '<div class="pb-sub">Agent spending: DISABLED. Pending requests cannot be approved.</div></div>')
                 card_title, kill_form = "Spending policy", (
                     f'<form method="post" action="/policy/resume">'
                     f'<input type="hidden" name="csrf" value="{csrf_for(token)}">'
@@ -1160,14 +1141,14 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
       padding:2px 8px;border-radius:5px;letter-spacing:.04em">v{policy.version}{' · PAUSED' if paused else ''}</span>
   </div>
   {posture}
-  <div class="fact-grid" style="font-size:12px">
+  <dl class="fact-grid" style="font-size:12px">
     <dt>Policy ID</dt><dd><code>{esc(policy.policy_id)}</code></dd>
     <dt>Approved merchant</dt><dd>{esc(ml)}</dd>
     <dt>Allowed category</dt><dd>{esc(cl)}</dd>
     <dt>Auto-approve up to</dt><dd>${policy.auto_approve_up_to:,.2f}</dd>
     <dt>Max single purchase</dt><dd>${policy.max_single_purchase:,.2f}</dd>
     <dt>Total budget</dt><dd>${policy.max_total_spend:,.2f}</dd>
-  </div>
+  </dl>
   <div class="sep"></div>
   {kill_form}
   {reset_form}
@@ -1249,7 +1230,7 @@ Developers give agents one governed purchase tool instead of raw PayPal payment 
 .agent-message p{{margin:0;color:var(--fg)}}
 .agent-results{{display:grid;gap:7px;margin:12px 0}}
 .agent-product{{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);padding:10px 11px;border-radius:6px}}
-.agent-product h3{{font-size:12px;margin:0 0 2px}}.agent-product p{{font-size:11px;color:var(--fg3);margin:0}}
+.agent-product h2{{font-size:12px;margin:0 0 2px}}.agent-product p{{font-size:11px;color:var(--fg3);margin:0}}
 .agent-product strong{{white-space:nowrap;font-size:13px}}
 .agent-product-actions{{display:flex;align-items:center;gap:8px}}
 .agent-form{{display:flex;gap:8px;align-items:center}}.agent-form input{{min-width:0}}
@@ -1330,7 +1311,7 @@ document.addEventListener('DOMContentLoaded',()=>{{
       results.className='agent-results';
       data.products.forEach(product=>{{
         const row=document.createElement('article');row.className='agent-product';
-        const details=document.createElement('div');const name=document.createElement('h3');name.textContent=product.display_name;const merchant=document.createElement('p');merchant.textContent=product.merchant+' · '+product.category;details.append(name,merchant);
+        const details=document.createElement('div');const name=document.createElement('h2');name.textContent=product.display_name;const merchant=document.createElement('p');merchant.textContent=product.merchant+' · '+product.category;details.append(name,merchant);
         const actions=document.createElement('div');actions.className='agent-product-actions';const price=document.createElement('strong');price.textContent=money(product.display_amount,product.currency);
         const inspect=button('Inspect',async()=>{{
           inspect.disabled=true;inspect.textContent='Inspecting…';
@@ -1629,7 +1610,6 @@ document.addEventListener('DOMContentLoaded',()=>{{
 
         left = int((v["expires_at"] - svc.clock()).total_seconds()) if v["expires_at"] and held else None
 
-        policy = svc.policies.get(v["policy_id"])
         policy_label = f"Travel delegation · Version {v['policy_version']}"
         reason_text = "; ".join(reason_label(r) for r in v["reasons"]) or "Above $250 approval threshold"
 
@@ -1782,7 +1762,6 @@ document.addEventListener('DOMContentLoaded',()=>{{
         if not user:
             return RedirectResponse("/login", status_code=303)
 
-        all_intents = svc.intents_for_user(user)
         ok = svc.audit.verify()
         all_events = svc.audit.events  # full log across all intents
 
@@ -1859,9 +1838,9 @@ document.addEventListener('DOMContentLoaded',()=>{{
             f'<div style="font-size:11px;color:var(--ok-dark);font-family:ui-monospace">hash: {esc(last_hash)}</div>'
             f'</div>'
             if ok else
-            f'<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--radius);padding:8px 14px">'
-            f'<div style="font-size:11px;font-weight:700;color:var(--bad)">⚠ Chain invalid</div>'
-            f'</div>'
+            '<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--radius);padding:8px 14px">'
+            '<div style="font-size:11px;font-weight:700;color:var(--bad)">⚠ Chain invalid</div>'
+            '</div>'
         )
 
         body = f"""

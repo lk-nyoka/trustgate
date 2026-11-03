@@ -14,10 +14,9 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import ValidationError
 
-from decimal import Decimal
 
 from .demo_data import PAGES
-from .policy_author import DraftError, ScriptedDrafter, public_json, validate_draft
+from .policy_author import DraftError, ScriptedDrafter, validate_draft
 from .service import ApprovalError, AuthError
 from .texts import AGENT_CANNOT_APPROVE, EVENT_TEXT, reason_text
 

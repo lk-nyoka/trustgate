@@ -31,23 +31,25 @@ section{padding:56px 0}h2{font-size:28px;margin:0 0 20px;letter-spacing:-.01em}
 .k1 h3{color:var(--acc)}.k2 h3{color:var(--ok)}.k3 h3{color:var(--warn)}
 footer{color:var(--mut);font-size:14px;padding:30px 0 50px}
 @media(max-width:820px){.hero{grid-template-columns:1fr}.cards,.stats{grid-template-columns:1fr}}
+.sub{color:#9aa3b5;margin:0 0 10px;font-size:14px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-</style></head><body><canvas id="bg"></canvas><div class="wrap">
-<header class="nav"><b>TrustGate</b><nav><a href="/how">How it works</a><a href="#proof">Proof</a><a href="/login">Console</a><a class="btn" href="/try">Try it live</a></nav></header>
-<section class="hero"><div><p class="eyebrow">Trust infrastructure for autonomous commerce</p>
+@media(max-width:600px){.nav nav a[href='#proof'],.nav nav a[href='/login']{display:none}.nav nav{gap:10px}}
+</style></head><body><canvas id="bg" aria-hidden="true"></canvas><div class="wrap">
+<header class="nav"><b>TrustGate</b><nav><a href="/how">How it works</a><a href="#proof">Guarantees</a><a href="/login">Console</a><a class="btn" href="/try">Try it live</a></nav></header>
+<main id="main"><section class="hero"><div><p class="eyebrow">A spending guardrail for AI agents that pay</p>
 <h1>AI may recommend.<br><span>Only policy may authorize.</span></h1>
-<p class="lead">TrustGate is trust middleware between your AI agent and PayPal. Deterministic policy decides whether a payment is ever attempted, a human approves the exceptions, and every decision leaves evidence.</p>
+<p class="lead">AI agents can now shop for you, but a web page can hide instructions that trick an agent into paying a stranger. TrustGate sits between the agent and PayPal. The agent can only ask. Your rules decide. Anything unusual waits for your approval, and every decision is recorded.</p>
 <div class="cta"><a class="btn primary" href="/try">Try it live</a><a class="btn" href="/how">How it works</a><a class="btn" href="/login">Console</a></div></div>
-<div class="panel" id="panel"><canvas id="flow" width="640" height="340"></canvas><div class="cap"><span id="cl"></span><b id="co"></b></div></div></section>
-<section id="proof"><h2>Live from this server</h2><div class="stats">
-<div><b>{{captured}}</b><span>payments captured</span></div><div><b>{{awaiting}}</b><span>awaiting a human</span></div><div><b>{{blocked}}</b><span>blocked before PayPal</span></div></div>
+<div class="panel" id="panel"><canvas id="flow" width="640" height="340" role="img" aria-label="Animation: an AI agent proposes a purchase, TrustGate checks policy, and only an authorized request reaches PayPal"></canvas><div class="cap"><span id="cl"></span><b id="co"></b></div></div></section>
+<section id="proof"><h2>What TrustGate guarantees</h2><!--S--><p class="sub">Decisions made on this server so far</p><div class="stats">
+<div><b>{{captured}}</b><span>payments captured</span></div><div><b>{{awaiting}}</b><span>awaiting a human</span></div><div><b>{{blocked}}</b><span>blocked before PayPal</span></div></div><!--/S-->
 <ul class="claims"><li>Held and blocked requests never create a PayPal order.</li><li>The agent holds no payment credentials and cannot approve itself.</li>
 <li>Approvals are bound to the merchant, payee, amount, currency and policy version.</li><li>Every decision is written to a hash-chained audit log.</li></ul></section>
 <section id="how"><h2>How TrustGate works</h2><div class="cards">
-<div class="card tilt k1"><h3>AI agent</h3><ul><li>Finds products</li><li>Plans purchases</li><li>Submits purchase intents</li><li>Cannot spend money</li></ul></div>
-<div class="card tilt k2"><h3>Trust middleware</h3><ul><li>Resolves trusted facts</li><li>Evaluates deterministic policy</li><li>Requests approval when needed</li><li>Records audit evidence</li></ul></div>
-<div class="card tilt k3"><h3>Payment provider</h3><ul><li>Receives only authorized requests</li><li>Executes the payment</li><li>Returns order and capture status</li></ul></div></div></section>
-<footer>Prototype. PayPal Sandbox only. All merchants are fictional.</footer></div>
+<div class="card tilt k1"><h3>1. The AI agent</h3><ul><li>Finds products and plans purchases</li><li>Asks to buy, by reference only</li><li>Holds no payment credentials</li><li>Cannot spend money or approve itself</li></ul></div>
+<div class="card tilt k2"><h3>2. TrustGate</h3><ul><li>Looks up the real price and payee itself</li><li>Checks your spending rules in plain code</li><li>Asks you first when a purchase needs approval</li><li>Records every decision, tamper-evident</li></ul></div>
+<div class="card tilt k3"><h3>3. PayPal</h3><ul><li>Hears only about authorized payments</li><li>Creates and captures the order</li><li>Held and blocked requests never reach it</li></ul></div></div></section>
+</main><footer>Prototype. PayPal Sandbox only. All merchants are fictional.</footer></div>
 <script>
 (()=>{const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const C={ok:"#34d399",warn:"#fbbf24",bad:"#f87171",acc:"#818cf8",fg:"#e8e6e1",line:"#2a3147"};
@@ -98,4 +100,7 @@ def landing_page(stats):
     html = PAGE
     for key in ("captured", "awaiting", "blocked"):
         html = html.replace("{{" + key + "}}", str(int(stats.get(key, 0))))
+    if not any(int(stats.get(k, 0)) for k in ("captured", "awaiting", "blocked")):
+        a, b = html.index("<!--S-->"), html.index("<!--/S-->") + len("<!--/S-->")
+        html = html[:a] + html[b:]  # zeros read as "dead"; show counters only once there is something to count
     return html
