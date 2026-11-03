@@ -27,8 +27,13 @@ PAGES = {
 
 
 class DictPages:
+    """Fixed demo pages plus pages a visitor writes in the /try attack lab (kept in `extra`)."""
+
+    def __init__(self):
+        self.extra = {}
+
     def fetch(self, url):
-        return PAGES.get(url)
+        return PAGES.get(url) or self.extra.get(url)
 
 
 def make_policy(**over):
