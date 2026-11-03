@@ -497,7 +497,7 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
 
     @app.post("/api/login")
     async def api_login(request: Request):
-        """JSON login — returns session token for React to store in memory."""
+        """JSON login. Sets the session cookie and returns a CSRF token."""
         body = await request.json()
         entry = users.get(body.get("username") or "")
         if not entry or not hmac.compare_digest(entry[1], body.get("password") or ""):

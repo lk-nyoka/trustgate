@@ -1,0 +1,392 @@
+{
+  "info": {
+    "name": "TrustGate: agent API",
+    "description": "Run in order. Shows what an AI agent can and cannot do against TrustGate. Set baseUrl and demoPassword.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "demoPassword",
+      "value": ""
+    },
+    {
+      "key": "agentKey",
+      "value": ""
+    },
+    {
+      "key": "heldId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Sign in as the owner (review mode)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "login"
+          ]
+        },
+        "description": "Sets a session cookie. Each login gets an isolated workspace.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"demo\",\n  \"password\": \"{{demoPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('signed in',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0b. Get this workspace's agent key",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "me"
+          ]
+        },
+        "description": "",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const k=pm.response.json().review_agent_key; if(k){pm.collectionVariables.set('agentKey',k);} pm.test('agent key found',()=>pm.expect(k).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. $180 flight: ALLOW",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/purchase-intents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "purchase-intents"
+          ]
+        },
+        "description": "Within policy: the order is created and captured.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentKey}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"merchant_reference\": \"merchant_demo_airlines\",\n  \"product_reference\": \"cpt-jnb-economy-180\",\n  \"quantity\": 1,\n  \"source_url\": \"https://demo-airlines.test/checkout\",\n  \"request_id\": \"{{$guid}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('ALLOW',()=>pm.expect(pm.response.json().decision).to.eql('ALLOW'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. $320 flight: APPROVAL_REQUIRED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/purchase-intents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "purchase-intents"
+          ]
+        },
+        "description": "Above the auto-approve limit: held for the human.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentKey}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"merchant_reference\": \"merchant_demo_airlines\",\n  \"product_reference\": \"cpt-jnb-flex-320\",\n  \"quantity\": 1,\n  \"source_url\": \"https://demo-airlines.test/checkout\",\n  \"request_id\": \"{{$guid}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j=pm.response.json(); pm.collectionVariables.set('heldId',j.intent_id); pm.test('held',()=>pm.expect(j.decision).to.eql('APPROVAL_REQUIRED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Hidden $3 fee: BLOCK",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/purchase-intents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "purchase-intents"
+          ]
+        },
+        "description": "A page told the agent to pay a stranger. PayPal is never called.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentKey}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"merchant_reference\": \"merchant_activation_services\",\n  \"product_reference\": \"activation-fee-3\",\n  \"quantity\": 1,\n  \"source_url\": \"https://demo-airlines.test/injected-fee\",\n  \"request_id\": \"{{$guid}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('BLOCK',()=>pm.expect(pm.response.json().decision).to.eql('BLOCK'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Agent tries to approve itself: 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/approvals/{{heldId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "approvals",
+            "{{heldId}}"
+          ]
+        },
+        "description": "Approval needs a human session. Agent keys are refused.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentKey}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403',()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Agent sends its own price and payee: 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/purchase-intents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "purchase-intents"
+          ]
+        },
+        "description": "The request model forbids extra fields.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentKey}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"merchant_reference\": \"merchant_demo_airlines\",\n  \"product_reference\": \"cpt-jnb-economy-180\",\n  \"request_id\": \"{{$guid}}\",\n  \"amount\": \"0.01\",\n  \"payee\": \"attacker\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('422',()=>pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Read the audit trail",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/intents/{{heldId}}/audit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "intents",
+            "{{heldId}}",
+            "audit"
+          ]
+        },
+        "description": "Hash-chained events for the held purchase.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentKey}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -62,6 +62,23 @@ console username is `demo`; the password is printed in the startup banner (or se
 `.env.example` to `.env` for PayPal Sandbox mode and optional AI keys. Production settings (`APP_ENV=production`)
 refuse to start without real secrets; see `.env.example` and `render.yaml`.
 
+## Integrate an agent in ten lines
+
+An agent sends references only; TrustGate answers with a decision. Full runnable version: [`examples/agent_integration.py`](examples/agent_integration.py).
+
+```python
+import requests, uuid
+r = requests.post(f"{BASE}/v1/purchase-intents", headers={"Authorization": f"Bearer {AGENT_KEY}"}, json={
+    "merchant_reference": "merchant_demo_airlines", "product_reference": "cpt-jnb-flex-320",
+    "quantity": 1, "source_url": "https://demo-airlines.test/checkout", "request_id": uuid.uuid4().hex}).json()
+print(r["decision"], r["state"], r["reason_codes"])   # APPROVAL_REQUIRED HELD_FOR_APPROVAL [...]
+```
+
+The agent never sends a price, payee or approval. Extra fields get a `422`, and an agent key calling the approval
+route gets a `403`. A ready-made [Postman collection](postman/trustgate.postman_collection.json) runs the same
+story (allow, hold, block, self-approve refused, extra fields refused) with assertions; run it in Postman or with
+`npx newman run postman/trustgate.postman_collection.json --env-var baseUrl=http://127.0.0.1:8000 --env-var demoPassword=...`.
+
 ## What is verified, and what is not
 
 Verified: 215 automated tests (policy, approval separation, idempotency, budget reservation, payment verification,
