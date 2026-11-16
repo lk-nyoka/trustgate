@@ -51,7 +51,7 @@ it sits behind a gate the agent cannot reach, and no model is ever in the author
 
 ## Supporting evidence
 
-- **Try it:** hosted `/try` (no sign-in; write your own poisoned page and try to cheat as the agent) and `/how` (design, evidence, limits). Demo video is linked on the Devpost page.
+- **Try it:** hosted `/try` (no sign-in; write your own poisoned page and try to cheat as the agent) and `/how` (design, evidence, limits). Demo video: [https://youtu.be/imtx8KQTSXo](https://youtu.be/imtx8KQTSXo).
 - **Tests:** 219 automated tests (`python -m pytest -q`) covering policy, approval separation, idempotency, budget reservation, payment verification, the HTTP layer and the UI; run in CI (badge above). Accessibility scan (axe, WCAG 2.1 AA) found 0 violations on the public pages; `pip-audit` reports no known vulnerable dependencies.
 - **Live PayPal Sandbox run, 6 Oct 2026 (`live_check.py`):** $180 allowed and captured, $320 captured only after human approval, both re-read from PayPal and matched; the held and blocked requests created no PayPal order. See [Verified results](#verified-results).
 - **Examples:** [`examples/agent_integration.py`](examples/agent_integration.py) (agent integration in ten lines) and the Postman collection in [`postman/`](postman/) (8 of 8 checks pass in Newman).
@@ -89,7 +89,7 @@ Full detail: [Known limitations](#known-limitations).
 | Working demo | Hosted `/try` and `/console`, or run locally. Not a mockup |
 | Public repo, detectable license | MIT, `LICENSE` at the repo root |
 | Built during the submission period | Started in October 2026 (first Sandbox check ran 6 Oct) |
-| Demo video under 3 minutes, on YouTube | Linked on the Devpost page |
+| Demo video under 3 minutes, on YouTube | [https://youtu.be/imtx8KQTSXo](https://youtu.be/imtx8KQTSXo) |
 | Test access | `/try` needs none. Console credentials are in the Devpost testing instructions. Offline mode needs none |
 
 **AI tools and models used.** Gemini (Google AI Studio free tier, `GEMINI_API_KEY`) or Claude (`ANTHROPIC_API_KEY`)
