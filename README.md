@@ -20,6 +20,57 @@ Built for the *Build What's Next with PayPal and AI* hackathon.
 | $320 flexible flight | `APPROVAL_REQUIRED` | No order until an authenticated human approves |
 | $3 "activation fee" injected via page content | `BLOCK` | Never reached; no order created |
 
+## Project overview
+
+**What it does.** TrustGate is an authorization layer between an AI agent and PayPal. The agent can only *propose* a
+purchase by reference (merchant, product, quantity). TrustGate resolves the real price and payee from its own registry,
+evaluates your spending policy in deterministic code, and returns `ALLOW`, `APPROVAL_REQUIRED` or `BLOCK`. Only
+then does PayPal (Orders v2, Sandbox) hear about the payment.
+
+**The problem.** An agent that reads a web page can be talked into paying for something nobody asked for (for example a
+hidden "pay a $3 activation fee" line). A prompt saying "ask me first" is not an enforceable boundary.
+
+## Safety approach: preventing unauthorized or irreversible actions
+
+The agent is treated as an untrusted proposer that holds no payment credentials. Payment is the irreversible step, so
+it sits behind a gate the agent cannot reach, and no model is ever in the authorization path.
+
+| Risk | How TrustGate stops it |
+|---|---|
+| Agent invents or overrides price/payee | Schema accepts references only (`extra=forbid`, so extra fields get a 422); price, payee and category come from the server registry |
+| Agent approves its own purchase | Approver identity comes from a human session cookie; agent keys get HTTP 403 on approval routes |
+| Prompt injection in a page the agent read | Page signals can only *tighten* a decision; the policy blocks unknown merchants and categories regardless of what the scanner saw |
+| Unknown merchant or product | Fails closed (`BLOCK`) |
+| Large or unexpected spend | Per-purchase limit, cumulative budget (held requests reserve budget), and an automatic-approval threshold that sends larger amounts to a human |
+| Stale or altered approval | Approval is bound to merchant, payee, amount, currency and policy version, and expires; any change refuses it |
+| Retries and double charges | Request IDs are idempotent (a reused ID with a different payload gets 409); `PayPal-Request-Id` is sent to PayPal |
+| PayPal result differs from what was authorized | Every order and capture is read back and checked against the evaluated facts |
+| AI-written rules widening access | A model may draft rules, but code validates every field against the registry and hard caps, and only a signed-in human can activate them |
+| Need to stop everything | Kill switch pauses authorization instantly; held requests then fail approval |
+| After-the-fact tampering | Hash-chained audit log with chain verification |
+
+## Supporting evidence
+
+- **Try it:** hosted `/try` (no sign-in; write your own poisoned page and try to cheat as the agent) and `/how` (design, evidence, limits). Demo video is linked on the Devpost page.
+- **Tests:** 219 automated tests (`python -m pytest -q`) covering policy, approval separation, idempotency, budget reservation, payment verification, the HTTP layer and the UI; run in CI (badge above). Accessibility scan (axe, WCAG 2.1 AA) found 0 violations on the public pages; `pip-audit` reports no known vulnerable dependencies.
+- **Live PayPal Sandbox run, 6 Oct 2026 (`live_check.py`):** $180 allowed and captured, $320 captured only after human approval, both re-read from PayPal and matched; the held and blocked requests created no PayPal order. See [Verified results](#verified-results).
+- **Examples:** [`examples/agent_integration.py`](examples/agent_integration.py) (agent integration in ten lines) and the Postman collection in [`postman/`](postman/) (8 of 8 checks pass in Newman).
+- **Scenarios:** see [Test scenarios](#test-scenarios) for the allow / hold / block cases.
+
+## Limitations
+
+- The hosted demo **simulates PayPal** (`PAYPAL_MODE=fake`); real Sandbox evidence is the 6 Oct run above and `live_check.py` locally. Merchants are fictional.
+- **State is in memory** (single process): a restart clears pending approvals and intents. The audit log can optionally persist to JSONL. No database yet.
+- **The page scanner is a heuristic**, not a general prompt-injection detector. The policy, not the scanner, is the guarantee. Paraphrased instructions can evade it; they are still blocked if they ask for something the policy does not allow.
+- **AI paths are tested with scripted and stub models**, not measured on a hosted model. We make no detection-rate or model-quality claim.
+- The hostile page in the demo is simulated; this is not an agent browsing arbitrary sites.
+- One service lock is held during the PayPal call, so payments serialize. No PayPal webhooks. No multi-user accounts.
+- Policy limits are only as good as the rules the owner writes; TrustGate does not judge whether a purchase is wise, only whether it is authorized.
+
+Full detail: [Known limitations](#known-limitations).
+
+---
+
 ## For judges: try it in 30 seconds
 
 | What | Where |
@@ -132,7 +183,7 @@ The judge-facing narrative is:
 
 ## AI policy authoring
 
-The console has a **"Write your policy in plain language"** panel. The user types something like *"Allow flights from approved airlines under $500. Ask me before spending more than $250. Never pay unrelated activation fees."* and an AI drafter (Anthropic tool use, forced single tool `submit_policy_draft`) proposes a partial policy. Without a model key a deterministic scripted drafter handles the same phrasing and the panel says so.
+The console has a **"Write your policy in plain language"** panel. The user types something like *"Allow flights from approved airlines under $500. Ask me before spending more than $250. Never pay unrelated activation fees."* and an AI drafter (Gemini or Claude tool use, forced single tool `submit_policy_draft`) proposes a partial policy. Without a model key a deterministic scripted drafter handles the same phrasing and the panel says so.
 
 The AI never has authority. Its output is only a proposal:
 
@@ -319,9 +370,7 @@ The login flow panel and the sidebar environment box use [liquid-glass-js](https
 - Hosted review demo state is in memory: each login gets its own isolated workspace (idle workspaces are evicted after 2 hours, at most 200 live, sign-ins and resets are rate-limited), but everything is lost when the free Render service sleeps or restarts
 
 - In-memory state — restart clears all intents
-- Single process, single demo user
 - Scanner is heuristic and not a general-purpose detector
-- Cumulative budget counts captured purchases only
 - Webhooks not implemented
 
 ---
