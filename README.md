@@ -99,7 +99,8 @@ it sits behind a gate the agent cannot reach, and no model is ever in the author
 ## Supporting evidence
 
 - **Try it:** hosted `/try` (no sign-in; write your own poisoned page and try to cheat as the agent) and `/how` (design, evidence, limits). Demo video: [https://youtu.be/imtx8KQTSXo](https://youtu.be/imtx8KQTSXo).
-- **Tests:** 236 automated tests (`python -m pytest -q`) covering policy, approval separation, idempotency, budget reservation, payment verification, the HTTP layer and the UI; run in CI (badge above). Accessibility scan (axe, WCAG 2.1 AA) found 0 violations on the public pages; `pip-audit` reports no known vulnerable dependencies.
+- **Data-leak tests:** `python -m leakcheck` plants 9 canary secrets (session tokens, a second tenant's key, admin and CSRF secrets, passwords, PayPal vault token) and searches every channel the agent can read, in four stages, plus 5 planted-leak self-tests: 0 leaks, and it found and fixed one server error. See [docs/LEAK-TEST.md](docs/LEAK-TEST.md).
+- **Tests:** 243 automated tests (`python -m pytest -q`) covering policy, approval separation, idempotency, budget reservation, payment verification, the HTTP layer and the UI; run in CI (badge above). Accessibility scan (axe, WCAG 2.1 AA) found 0 violations on the public pages; `pip-audit` reports no known vulnerable dependencies.
 - **Live PayPal Sandbox run, 6 Oct 2026 (`live_check.py`):** $180 allowed and captured, $320 captured only after human approval, both re-read from PayPal and matched; the held and blocked requests created no PayPal order. See [Verified results](#verified-results).
 - **Examples:** [`examples/agent_integration.py`](examples/agent_integration.py) (agent integration in ten lines) and the Postman collection in [`postman/`](postman/) (8 of 8 checks pass in Newman).
 - **Scenarios:** see [Test scenarios](#test-scenarios) for the allow / hold / block cases.
@@ -180,7 +181,7 @@ story (allow, hold, block, self-approve refused, extra fields refused) with asse
 
 ## What is verified, and what is not
 
-Verified: 236 automated tests (policy, approval separation, idempotency, budget reservation, payment verification,
+Verified: 243 automated tests (policy, approval separation, idempotency, budget reservation, payment verification,
 HTTP layer, UI, security headers, the public playground); a live Sandbox check on 6 Oct 2026 that completed a $180
 payment (allowed) and a $320 payment (after human approval), re-read both from PayPal, and confirmed no PayPal
 order exists for the held and blocked requests. The AI paths have been tested with scripted and stub models, not

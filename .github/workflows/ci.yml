@@ -16,3 +16,5 @@ jobs:
       - run: python -m pytest -q
       - name: Red-team harness (fails the build if any attack gets through)
         run: python -m redteam --quick
+      - name: Data-leak harness (fails the build if a planted secret reaches the agent, a log or the audit trail)
+        run: python -m leakcheck --seeds 2

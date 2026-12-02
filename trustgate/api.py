@@ -322,6 +322,10 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
     workspaces: optional DemoWorkspaces. When given (hosted review mode) every login gets its own
     isolated TrustService and `svc` is ignored; all state below resolves per request."""
     app = FastAPI(title="TrustGate", docs_url=None, redoc_url=None)
+    from .redact import install_log_redaction, register_secret
+    install_log_redaction()
+    for _secret in (csrf_secret, admin_key, demo_agent_key):
+        register_secret(_secret)
     base_agent_key, base_runner = demo_agent_key, assistant_runner
     drafter = policy_drafter or ScriptedDrafter()
     if hardening is not None:  # rate limits, security headers, request logs (see hardening.py)
@@ -498,9 +502,16 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
     @app.post("/api/login")
     async def api_login(request: Request):
         """JSON login. Sets the session cookie and returns a CSRF token."""
-        body = await request.json()
-        entry = users.get(body.get("username") or "")
-        if not entry or not hmac.compare_digest(entry[1], body.get("password") or ""):
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            return JSONResponse({"detail": "Send a JSON object with username and password"}, status_code=400)
+        username, password = body.get("username"), body.get("password")
+        entry = users.get(username) if isinstance(username, str) else None
+        if (not entry or not isinstance(password, str)
+                or not hmac.compare_digest(entry[1].encode(), password.encode())):
             return JSONResponse({"detail": "Invalid credentials"}, status_code=401)
         try:
             token, ttl = start_session(request, entry[0])

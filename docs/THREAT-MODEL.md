@@ -30,6 +30,7 @@ Out of scope: a compromised TrustGate server, a compromised owner device, a huma
 | G9 | Past events cannot be silently edited, removed or reordered | Hash chain; `head()` checkpoint detects truncation | AUD-01..04 |
 | G10 | The owner can stop everything instantly | Kill switch; holds from before a pause or resume cannot be approved | STATE-05, 06, 09 |
 | G11 | A model can draft rules but cannot change them | Validated against registry and hard caps; only a human activates a new version | `tests/test_policy_author.py` |
+| G12 | The agent cannot read secrets or another tenant's records, and secrets do not reach logs | Agent view returns reason codes and trusted facts only; owner check on every read; log redaction filter | `python -m leakcheck` ([docs/LEAK-TEST.md](LEAK-TEST.md)): 9 planted canary secrets, 0 leaks |
 
 ## Non-guarantees (what it does not do)
 

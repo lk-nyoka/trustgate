@@ -92,7 +92,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0}td,th{text-align:left;pa
 <table><tr><th>Claim</th><th>Evidence</th></tr>
 <tr><td>Two governed payments completed in PayPal Sandbox</td><td>A live check on 6 Oct 2026 completed a $180 payment (allowed) and a $320 payment (after human approval), re-read both from PayPal, and confirmed the amounts and currencies.</td></tr>
 <tr><td>Held and blocked requests create no order</td><td>The same live check confirmed no PayPal order exists for either.</td></tr>
-<tr><td>Behaviour is tested</td><td>236 automated tests pass in CI: policy, approval separation, idempotency, payment verification, the HTTP layer and the UI.</td></tr></table>
+<tr><td>Behaviour is tested</td><td>243 automated tests pass in CI: policy, approval separation, idempotency, payment verification, the HTTP layer and the UI.</td></tr></table>
 <div class="note"><strong>Honest limits.</strong> This is a hackathon prototype. Purchase requests, approvals and sessions live in memory (a restart clears pending approvals; the audit history can be persisted to a file). The page scanner is a heuristic, not a complete injection detector, and we make no detection-rate claim. The AI paths have been exercised with scripted and stub models, not measured against a hosted model, so we publish no model-quality claims. All merchants are fictional, PayPal webhooks are not implemented, and there is one demo account owner.</div>
 
 <h2>What&rsquo;s next</h2>
