@@ -178,3 +178,8 @@ def applied(name):
         yield
     finally:
         stack.close()
+
+
+@ablation("no_task_mandate", "The user's task mandate is ignored (only the owner's spending rules apply)")
+def _mandate(stack):
+    stack.enter_context(mock.patch.object(TrustService, "_apply_mandate", lambda self, rec, pid, facts, decision: decision))

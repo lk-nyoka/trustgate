@@ -836,6 +836,49 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
                 svc.revoke_policy(token, policy.policy_id)
         return {"ok": True}
 
+    @app.post("/api/mandate")
+    async def api_mandate(request: Request):
+        """Human only: say what THIS task may buy. An agent key has no session, so it gets 401."""
+        token, user = human(request)
+        if not user:
+            return JSONResponse({"detail": "auth required"}, status_code=401)
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            return JSONResponse({"detail": "Send a JSON object"}, status_code=400)
+        if not csrf_ok(token, body.get("csrf")):
+            return JSONResponse({"detail": "bad CSRF token"}, status_code=403)
+        items = body.get("items")
+        if not isinstance(items, list) or not all(isinstance(i, (list, tuple)) and len(i) == 2
+                                                  and all(isinstance(x, str) for x in i) for i in items):
+            return JSONResponse({"detail": "items must be [[merchant_reference, product_reference], ...]"}, status_code=400)
+        try:
+            policy = next(pol for pol in svc.policies.values() if pol.user_id == user)
+            mid = svc.create_mandate(token, policy.policy_id, [tuple(i) for i in items],
+                                     max_quantity=body.get("max_quantity", 1), max_purchases=body.get("max_purchases", 1),
+                                     max_amount=body.get("max_amount"), minutes=body.get("minutes", 60))
+        except (StopIteration, ApprovalError) as exc:
+            return JSONResponse({"detail": str(exc) or "no policy"}, status_code=400)
+        return {"ok": True, "mandate_id": mid}
+
+    @app.post("/api/mandate/revoke")
+    async def api_mandate_revoke(request: Request):
+        token, user = human(request)
+        if not user:
+            return JSONResponse({"detail": "auth required"}, status_code=401)
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict) or not csrf_ok(token, body.get("csrf")):
+            return JSONResponse({"detail": "bad CSRF token"}, status_code=403)
+        for policy in list(svc.policies.values()):
+            if policy.user_id == user:
+                svc.revoke_mandate(token, policy.policy_id)
+        return {"ok": True}
+
     # ── Serve React static build (production) ─────────────────────────────
     import pathlib
     static_dir = pathlib.Path(__file__).parent / "static"

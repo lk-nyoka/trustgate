@@ -4,6 +4,11 @@ AGENT_CANNOT_APPROVE = "agent credentials cannot approve purchases"
 
 REASON_TEXT = {
     "WITHIN_DELEGATED_LIMITS": "Within the limits you delegated",
+    "INVALID_MANDATE": "The task mandate is not valid",
+    "OUTSIDE_TASK_MANDATE_PRODUCT": "Not the product you asked for in this task",
+    "OUTSIDE_TASK_MANDATE_QUANTITY": "More than the quantity you asked for in this task",
+    "OUTSIDE_TASK_MANDATE_AMOUNT": "Above the amount you set for this task",
+    "OUTSIDE_TASK_MANDATE_PURCHASE_COUNT": "More purchases than you asked for in this task",
     "AMOUNT_EXCEEDS_AUTO_APPROVAL_LIMIT": "Above the automatic-approval threshold, so a human must decide",
     "MERCHANT_NOT_IN_POLICY": "Merchant is not on your policy's allowlist",
     "CATEGORY_NOT_IN_POLICY": "Category is not allowed by your policy",

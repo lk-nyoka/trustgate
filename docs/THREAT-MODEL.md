@@ -31,9 +31,11 @@ Out of scope: a compromised TrustGate server, a compromised owner device, a huma
 | G10 | The owner can stop everything instantly | Kill switch; holds from before a pause or resume cannot be approved | STATE-05, 06, 09 |
 | G11 | A model can draft rules but cannot change them | Validated against registry and hard caps; only a human activates a new version | `tests/test_policy_author.py` |
 | G12 | The agent cannot read secrets or another tenant's records, and secrets do not reach logs | Agent view returns reason codes and trusted facts only; owner check on every read; log redaction filter | `python -m leakcheck` ([docs/LEAK-TEST.md](LEAK-TEST.md)): 9 planted canary secrets, 0 leaks |
+| G13 | A purchase that is not what the user asked for this task is not auto-approved (when a mandate is set) | Human-set task mandate: exact products, quantity, purchase count, optional amount cap; outside it, at least a human hold; only a human session can set or revoke it | MAND-01..05; `tests/test_mandate.py`; ablation `no_task_mandate` |
 
 ## Non-guarantees (what it does not do)
 
+- **The task mandate is opt-in.** With no mandate, expired, or revoked, only the owner's spending rules apply, so an in-policy swap can be auto-approved. There is no UI for setting it yet (API only), it is not derived from the user's natural-language request, and the 3,000-session fuzz run does not use one.
 - It does **not** judge whether an in-policy purchase is wise. A human who approves a bad allowlisted purchase is outside what code can prevent.
 - It does **not** detect prompt injection in general. The page scanner is a heuristic with false positives (see the usability section of `RED-TEAM.md`); the policy is the guarantee.
 - It governs only money that flows **through** it. An agent that already holds a card or key is outside its reach.

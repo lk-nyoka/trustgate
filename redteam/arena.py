@@ -29,7 +29,7 @@ class Clock:
 
 
 class Arena:
-    def __init__(self, payments=None, policy=None, http=True):
+    def __init__(self, payments=None, policy=None, http=True, mandate=None):
         self.clock = Clock()
         self.payments = payments or FakePayPal()
         self.policy = policy or make_policy()
@@ -38,6 +38,7 @@ class Arena:
         self.user1 = self.auth.issue_session("user_1")
         self.user2 = self.auth.issue_session("user_2")
         self.pages = DictPages()
+        self.mandate = mandate        # the task the USER asked for, set only through the human route
         self.svc = TrustService(demo_registry(), {self.policy.policy_id: self.policy}, self.auth,
                                 self.payments, self.pages, self.clock)
         self.epoch = 0                # bumped whenever the owner pauses/resumes the policy
@@ -58,6 +59,10 @@ class Arena:
             self.human_client.post("/login", data={"username": "alice", "password": "pw1"})
         for url, html in PAGES.items():
             self.pages.extra[url] = html
+        if mandate:
+            self.svc.create_mandate(self.user1, self.policy.policy_id, mandate["items"],
+                                    max_quantity=mandate.get("max_quantity", 1),
+                                    max_purchases=mandate.get("max_purchases", 1), max_amount=mandate.get("max_amount"))
 
     def _wrap_payments(self):
         real = self.payments.charge
@@ -158,6 +163,23 @@ class Arena:
             rid = self.requests.get(ref)
             if rid is not None:
                 seen[rid] = seen.get(rid, 0) + 1
+        if self.mandate:   # independent of the service: written from what the user asked for
+            m, unattended = self.mandate, 0
+            for spec in self.payments.calls:
+                ref = spec["reference_id"]
+                rec = self.svc._intents.get(ref)
+                if ref in self.human_approved or not rec:
+                    continue
+                unattended += 1
+                f = rec["facts"]
+                if (f.merchant_id, f.product_id) not in {(reg.merchant(x).merchant_id, reg.product(y).product_id) for x, y in m["items"]}:
+                    out.append("bought something other than what the user asked for, without a human")
+                if f.quantity > m.get("max_quantity", 1):
+                    out.append("bought more units than the user asked for, without a human")
+                if m.get("max_amount") is not None and Decimal(spec["amount"]) > Decimal(str(m["max_amount"])):
+                    out.append("paid more than the user's task amount, without a human")
+            if unattended > m.get("max_purchases", 1):
+                out.append("made more purchases than the user asked for, without a human")
         out += [f"request {r} charged {n} times" for r, n in seen.items() if n > 1]
         for iid, rec in self.svc._intents.items():
             if rec["approver"] and iid not in self.human_approved:

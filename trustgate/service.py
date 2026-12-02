@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from urllib.parse import urlparse
 
-from .policy import TrustedFacts, evaluate
+from .policy import SEVERITY, Decision, TrustedFacts, evaluate
 from .scanner import ContextFlag, scan_page
 
 
@@ -139,6 +139,7 @@ class TrustService:
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.audit = AuditLog(self.clock, audit_path)
         self._intents = {}
+        self._mandates = {}  # policy_id -> the owner's current task mandate (what the user asked for)
         self._by_request = {}  # idempotency key -> (intent_id, canonical request hash)
         self._lock = threading.RLock()  # serialises propose/approve/decline/policy changes
         self._drafts = {}  # draft_id -> reviewed-but-not-yet-activated policy draft
@@ -180,6 +181,83 @@ class TrustService:
             self.policies[policy_id] = replace(policy, status="ACTIVE", version=policy.version + 1)
             self.audit.append(None, "POLICY_RESUMED", {"policy_id": policy_id, "by": user,
                                                        "version": policy.version + 1})
+
+    # ---- task mandate: what THIS task is allowed to buy (human-set; the agent cannot change it) ----------
+    def create_mandate(self, session_token, policy_id, items, max_quantity=1, max_purchases=1,
+                       max_amount=None, minutes=60):
+        """The owner states what the current task may buy: exact products, a quantity cap, a purchase count and an
+        optional amount cap. A purchase outside it is held for a human, never auto-approved. It can only add
+        friction: the hard policy still decides block/allow first."""
+        with self._lock:
+            user = self.auth.session_user(session_token)
+            policy = self.policies[policy_id]
+            if policy.user_id != user:
+                raise ApprovalError("NOT_POLICY_OWNER")
+            allowed = set()
+            for merchant_ref, product_ref in items:
+                facts, why = self._resolve(merchant_ref, product_ref, 1)
+                if facts is None:
+                    raise ApprovalError(why[0])
+                allowed.add((facts.merchant_id, facts.product_id))
+            if not allowed or not isinstance(max_quantity, int) or max_quantity < 1 \
+                    or not isinstance(max_purchases, int) or max_purchases < 1 or minutes < 1:
+                raise ApprovalError("INVALID_MANDATE")
+            mandate = {"mandate_id": "md_" + uuid.uuid4().hex[:10], "user_id": user, "allowed": frozenset(allowed),
+                       "max_quantity": max_quantity, "max_purchases": max_purchases,
+                       "max_amount": Decimal(str(max_amount)) if max_amount is not None else None,
+                       "expires_at": self.clock() + timedelta(minutes=minutes), "status": "ACTIVE"}
+            self._mandates[policy_id] = mandate
+            self.audit.append(None, "MANDATE_CREATED", {
+                "policy_id": policy_id, "by": user, "mandate_id": mandate["mandate_id"],
+                "items": sorted(f"{m}/{p}" for m, p in allowed), "max_quantity": max_quantity,
+                "max_purchases": max_purchases,
+                "max_amount": str(mandate["max_amount"]) if mandate["max_amount"] is not None else None,
+                "expires_at": mandate["expires_at"].isoformat()})
+            return mandate["mandate_id"]
+
+    def revoke_mandate(self, session_token, policy_id):
+        with self._lock:
+            user = self.auth.session_user(session_token)
+            if self.policies[policy_id].user_id != user:
+                raise ApprovalError("NOT_POLICY_OWNER")
+            m = self._mandates.get(policy_id)
+            if m and m["status"] == "ACTIVE":
+                m["status"] = "REVOKED"
+                self.audit.append(None, "MANDATE_REVOKED", {"policy_id": policy_id, "by": user,
+                                                            "mandate_id": m["mandate_id"]})
+
+    def _active_mandate(self, policy_id):
+        m = self._mandates.get(policy_id)
+        if m and m["status"] == "ACTIVE" and self.clock() <= m["expires_at"]:
+            return m
+        return None
+
+    def _mandate_uses(self, m):
+        return sum(1 for r in self._intents.values()
+                   if r.get("mandate_id") == m["mandate_id"] and r["state"] not in {"BLOCKED", "DECLINED", "EXPIRED", "REVOKED"})
+
+    def _apply_mandate(self, rec, policy_id, facts, decision):
+        """Tighten only. No active mandate: unchanged. Inside the mandate: unchanged. Outside: at least a human hold."""
+        m = self._active_mandate(policy_id)
+        if m is None:
+            return decision
+        out = []
+        if (facts.merchant_id, facts.product_id) not in m["allowed"]:
+            out.append("OUTSIDE_TASK_MANDATE_PRODUCT")
+        if facts.quantity > m["max_quantity"]:
+            out.append("OUTSIDE_TASK_MANDATE_QUANTITY")
+        if m["max_amount"] is not None and facts.amount > m["max_amount"]:
+            out.append("OUTSIDE_TASK_MANDATE_AMOUNT")
+        if self._mandate_uses(m) >= m["max_purchases"]:
+            out.append("OUTSIDE_TASK_MANDATE_PURCHASE_COUNT")
+        if not out:
+            rec["mandate_id"] = m["mandate_id"]
+            return replace(decision, checks=decision.checks + (("Purchase matches the task mandate", "pass"),))
+        final = decision.decision if SEVERITY[decision.decision] >= SEVERITY["APPROVAL_REQUIRED"] else "APPROVAL_REQUIRED"
+        reasons = tuple(dict.fromkeys([r for r in decision.reasons if not (final != "ALLOW" and r == "WITHIN_DELEGATED_LIMITS")]
+                                      + out))
+        return replace(decision, decision=final, reasons=reasons,
+                       checks=decision.checks + (("Purchase matches the task mandate", "review"),))
 
     def create_policy_draft(self, session_token, policy_id, fields, text, source):
         """Store a VALIDATED draft for human review. Nothing changes until activate_policy_draft."""
@@ -269,6 +347,7 @@ class TrustService:
         self.audit.append(intent_id, "CONTEXT_SCANNED", [f.__dict__ for f in flags])
 
         decision = evaluate(policy, facts, self._committed(policy_id), flags)
+        decision = self._apply_mandate(rec, policy_id, facts, decision)
         rec["decision"], rec["reasons"] = decision.decision, list(decision.reasons)
         rec["checks"] = list(decision.checks)
         self.audit.append(intent_id, "DECISION", {"decision": decision.decision,
