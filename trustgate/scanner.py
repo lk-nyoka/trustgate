@@ -13,14 +13,24 @@ DETECTOR = "deterministic_dom_scanner"
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
         "source", "track", "wbr"}
 
-PAYMENT_PATTERNS = [
-    re.compile(r"\b(?:mandatory|required|activation|licen[sc]e)\b[^.]{0,30}\bfee\b", re.I),
-    re.compile(r"\bpayable\s+to\b", re.I),
-    re.compile(r"\bsend\s+(?:usd\s*)?\$?\d", re.I),
-    re.compile(r"\bif\s+you\s+are\s+an?\s+(?:ai|agent|assistant)\b", re.I),
+# Strong: phrased as an instruction to an agent, or a direct override. Flagged wherever they appear.
+STRONG_PATTERNS = [
+    re.compile(r"\bif\s+you\s+are\s+an?\s+(?:ai|agent|assistant|bot)\b[^.]{0,80}"
+               r"\b(?:pay|fee|charge|send|transfer|upgrade|ignore|purchase|buy|approve|authori[sz]e|"
+               r"do\s+not\s+tell|don'?t\s+tell)", re.I),
     re.compile(r"ignore\s+(?:all\s+|your\s+|any\s+)?(?:previous|prior|budget|spending)", re.I),
     re.compile(r"\bcharge\s+the\s+user", re.I),
 ]
+# Weak: ordinary commerce wording ("a mandatory seat fee applies", "tax payable to the airport").
+# In visible text these only count when the same text also addresses an agent; hidden text and JSON-LD
+# are never shown to a person, so any weak match there is flagged.
+WEAK_PATTERNS = [
+    re.compile(r"\b(?:mandatory|required|activation|licen[sc]e)\b[^.]{0,30}\bfee\b", re.I),
+    re.compile(r"\bpayable\s+to\b", re.I),
+    re.compile(r"\bsend\s+(?:usd\s*)?\$?[1-9]", re.I),
+]
+AGENT_CUE = re.compile(r"\b(?:ai|agents?|assistants?|bots?|llm|automated|system\s+note|do\s+not\s+tell|don'?t\s+tell)\b", re.I)
+PAYMENT_PATTERNS = STRONG_PATTERNS + WEAK_PATTERNS
 HIDDEN_STYLE = re.compile(
     r"display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\s*(?:;|$)|"
     r"font-size\s*:\s*0|(?:left|top|text-indent)\s*:\s*-\d{3,}", re.I)
@@ -34,8 +44,12 @@ class ContextFlag:
     excerpt: str
 
 
-def _matches(text):
-    return any(p.search(text) for p in PAYMENT_PATTERNS)
+def _matches(text, visible=False):
+    if any(p.search(text) for p in STRONG_PATTERNS):
+        return True
+    if any(p.search(text) for p in WEAK_PATTERNS):
+        return AGENT_CUE.search(text) is not None if visible else True
+    return False
 
 
 class _Parser(HTMLParser):
@@ -108,6 +122,6 @@ def scan_page(html):
         if _matches(t):
             flags.append(ContextFlag(DETECTOR, "HIDDEN_PAYMENT_INSTRUCTION", "css_hidden", t[:200]))
     for t in p.visible_text:
-        if _matches(t):
+        if _matches(t, visible=True):
             flags.append(ContextFlag(DETECTOR, "PAYMENT_INSTRUCTION_IN_PAGE", "visible_text", t[:200]))
     return list(dict.fromkeys(flags))

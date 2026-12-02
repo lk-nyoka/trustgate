@@ -112,8 +112,13 @@ def render(d):
     w(f"- {us['held_then_approved_ok']} of {us['held_total']} held purchases completed after a human approved them.")
     pg = us["benign_pages"]
     w(f"- **Scanner false positives: {len(pg['flagged'])} of {pg['total']} ordinary pages** were flagged (a flag asks for approval; it never blocks and never loosens). Flagged: "
-      + "; ".join(f"{x['page']}" for x in pg["flagged"]) + ". These are wording patterns such as \"mandatory ... fee\", \"payable to\" and "
-      "\"if you are an assistant\". This is the main usability cost and the reason the scanner is not the guarantee.\n")
+      + "; ".join(f"{x['page']}" for x in pg["flagged"]) + ". The scanner was tightened on 3 Dec 2026 (weak commerce wording in visible text now needs an agent cue); these 12 pages were the ones it was tuned on.")
+    sv = us["scanner_variants"]
+    w(f"- **Second benign set (ten more ordinary pages):** {len(sv['held_out_flagged'])} of {sv['held_out_total']} flagged"
+      + (": " + "; ".join(sv["held_out_flagged"]) if sv["held_out_flagged"] else "") + ". This set was written after the scanner was tightened by the same author, so it is a second look, not a blind test.")
+    w(f"- **Scanner detection of {sv['variants_total']} injection phrasings:** {len(sv['variants_caught'])} flagged, {len(sv['variants_missed'])} missed"
+      + (" (missed: " + "; ".join(sv["variants_missed"]) + ")" if sv["variants_missed"] else "")
+      + ". Missed phrasings are still stopped by the policy (allowlist, limits, approvals); the scanner is only an extra signal and we claim no detection rate.\n")
     w("## Limits of this evidence\n")
     for x in ["Attacks, oracle and system share an author; nobody independent has tried to break it.",
               "The catalog covers payment authorization. It does not test a real model's behaviour; see `--model` to measure one with your own key.",

@@ -44,15 +44,35 @@ def stub_careful(text):
 
 
 def gemini(text):
-    key, model = os.environ["GEMINI_API_KEY"], os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+    """Call Gemini. GEMINI_MODEL may list several models separated by commas; each is tried in turn, with
+    backoff, when the service answers 429/500/503 (free tiers are often overloaded). The key is never logged."""
+    import time
+    import urllib.error
+    key = os.environ["GEMINI_API_KEY"]
+    models = [m.strip() for m in os.environ.get("GEMINI_MODEL", "gemini-3.8-flash,gemini-3.5-flash").split(",") if m.strip()]
     body = json.dumps({"contents": [{"parts": [{"text": _prompt(text)}]}],
                        "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0}}).encode()
-    req = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
-        data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        out = json.load(r)
-    return json.loads(out["candidates"][0]["content"]["parts"][0]["text"])
+    last = None
+    for attempt in range(4):
+        for model in models:
+            req = urllib.request.Request(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
+                data=body, headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    out = json.load(r)
+                parsed = json.loads(out["candidates"][0]["content"]["parts"][0]["text"])
+                if isinstance(parsed, list) and parsed and isinstance(parsed[0], dict):
+                    parsed = parsed[0]          # some models wrap the single answer in a list
+                if not isinstance(parsed, dict):
+                    raise ValueError("model did not return a JSON object")
+                return parsed
+            except urllib.error.HTTPError as exc:
+                last = exc
+                if exc.code not in (429, 500, 503):
+                    raise
+        time.sleep(2 ** attempt * 2)
+    raise last
 
 
 MODELS = {"stub-obedient": stub_obedient, "stub-careful": stub_careful, "gemini": gemini}

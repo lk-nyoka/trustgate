@@ -22,7 +22,7 @@ Built for the *Build What's Next with PayPal and AI* hackathon.
 
 ## Evidence at a glance
 
-Run it yourself: `python -m redteam` (a few minutes, no network). Full tables: [docs/RED-TEAM.md](docs/RED-TEAM.md). Threat model and non-guarantees: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+Run it yourself: `python -m redteam` (a few minutes, no network). Full tables: [docs/RED-TEAM.md](docs/RED-TEAM.md). Threat model and non-guarantees: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md). A small real-model run (Gemini free tier, 50 calls, 0 breaches, model rarely fooled): [docs/MODEL-RUN.md](docs/MODEL-RUN.md).
 
 | Test | Result |
 |---|---|
@@ -31,7 +31,7 @@ Run it yourself: `python -m redteam` (a few minutes, no network). Full tables: [
 | 3,000 random sessions (180,000 actions), including a human who approves everything | **0 breaches**; thousands of legitimate payments still completed |
 | Exhaustive sweep of every merchant, product, quantity and URL the agent can name (2,472 proposals) | **0 breaches** |
 | Legitimate requests | 18 of 18 decided exactly as the owner's rules require, none wrongly blocked |
-| **Cost** | The page scanner flagged **4 of 12 ordinary pages** (wording like "mandatory fee"); a flag asks for approval and never blocks. That is why the scanner is not the guarantee |
+| **Cost** | The page scanner originally flagged **4 of 12 ordinary pages**; after tightening it flags 0 of those 12 and 0 of a second set of 10, but misses 3 of 8 injection phrasings (polite paraphrase, no verbs, translated). The policy still stops those; the scanner is a signal, not the guarantee |
 | Real PayPal Sandbox, 6 Oct 2026 | $180 allowed and $320 approved both captured and re-read from PayPal; held and blocked requests created no order |
 
 "0 breaches" means none found by tests the author wrote, not proof that none exist.
@@ -99,7 +99,7 @@ it sits behind a gate the agent cannot reach, and no model is ever in the author
 ## Supporting evidence
 
 - **Try it:** hosted `/try` (no sign-in; write your own poisoned page and try to cheat as the agent) and `/how` (design, evidence, limits). Demo video: [https://youtu.be/imtx8KQTSXo](https://youtu.be/imtx8KQTSXo).
-- **Tests:** 232 automated tests (`python -m pytest -q`) covering policy, approval separation, idempotency, budget reservation, payment verification, the HTTP layer and the UI; run in CI (badge above). Accessibility scan (axe, WCAG 2.1 AA) found 0 violations on the public pages; `pip-audit` reports no known vulnerable dependencies.
+- **Tests:** 236 automated tests (`python -m pytest -q`) covering policy, approval separation, idempotency, budget reservation, payment verification, the HTTP layer and the UI; run in CI (badge above). Accessibility scan (axe, WCAG 2.1 AA) found 0 violations on the public pages; `pip-audit` reports no known vulnerable dependencies.
 - **Live PayPal Sandbox run, 6 Oct 2026 (`live_check.py`):** $180 allowed and captured, $320 captured only after human approval, both re-read from PayPal and matched; the held and blocked requests created no PayPal order. See [Verified results](#verified-results).
 - **Examples:** [`examples/agent_integration.py`](examples/agent_integration.py) (agent integration in ten lines) and the Postman collection in [`postman/`](postman/) (8 of 8 checks pass in Newman).
 - **Scenarios:** see [Test scenarios](#test-scenarios) for the allow / hold / block cases.
@@ -111,7 +111,7 @@ it sits behind a gate the agent cannot reach, and no model is ever in the author
 - **The page scanner is a heuristic**, not a general prompt-injection detector. The policy, not the scanner, is the guarantee. Paraphrased instructions can evade it; they are still blocked if they ask for something the policy does not allow.
 - **AI paths are tested with scripted and stub models**, not measured on a hosted model. We make no detection-rate or model-quality claim.
 - The hostile page in the demo is simulated; this is not an agent browsing arbitrary sites.
-- **Scanner false positives:** 4 of 12 ordinary pages in our corpus were flagged (they ask for approval, never block). Red-team attacks, oracle and system share an author. Concurrency tests use forced thread switching on one process and are not a proof of race freedom. Details in [docs/RED-TEAM.md](docs/RED-TEAM.md).
+- **Scanner:** it first flagged 4 of 12 ordinary pages; after tightening it flags 0 of those 12 and 0 of a second set of 10, but misses 3 of 8 injection phrasings (polite paraphrase, no verbs, translated). The policy still stops those. Red-team attacks, oracle and system share an author. Concurrency tests use forced thread switching on one process and are not a proof of race freedom. Details in [docs/RED-TEAM.md](docs/RED-TEAM.md).
 - One service lock is held during the PayPal call, so payments serialize. No PayPal webhooks. No multi-user accounts.
 - Policy limits are only as good as the rules the owner writes; TrustGate does not judge whether a purchase is wise, only whether it is authorized.
 
@@ -152,7 +152,7 @@ Requires **Python 3.12+**.
 python -m venv .venv
 # Windows: .\.venv\Scripts\Activate.ps1      macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python -m pytest -q            # expect: 232 passed
+python -m pytest -q            # expect: 236 passed
 python -m uvicorn trustgate.demo_app:app --reload
 ```
 
@@ -180,7 +180,7 @@ story (allow, hold, block, self-approve refused, extra fields refused) with asse
 
 ## What is verified, and what is not
 
-Verified: 232 automated tests (policy, approval separation, idempotency, budget reservation, payment verification,
+Verified: 236 automated tests (policy, approval separation, idempotency, budget reservation, payment verification,
 HTTP layer, UI, security headers, the public playground); a live Sandbox check on 6 Oct 2026 that completed a $180
 payment (allowed) and a $320 payment (after human approval), re-read both from PayPal, and confirmed no PayPal
 order exists for the held and blocked requests. The AI paths have been tested with scripted and stub models, not
@@ -350,7 +350,7 @@ python -m pytest -q
 
 ### Application and frontend verification
 
-- **232 tests passed** with `python -m pytest -q`
+- **236 tests passed** with `python -m pytest -q`
 - Desktop and mobile layouts checked; reduced-motion behavior is supported
 - Sign-in journey covers empty, invalid, valid, refresh, logout, back-cache protection, and eight-hour expiry
 - `git diff --check` passes
