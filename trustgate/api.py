@@ -877,7 +877,7 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
             except ApprovalError:
                 return err("not found", 404)
             events = svc.get_audit(intent_id)
-        return {"chain_valid": svc.audit.verify(), "events": jsonable_encoder(events)}
+        return {"chain_valid": svc.audit.verify(), "head": svc.audit.head(), "events": jsonable_encoder(events)}
 
     # ── Human decision endpoints ───────────────────────────────────────────
     @app.post("/v1/approvals/{intent_id}")

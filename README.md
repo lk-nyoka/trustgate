@@ -20,6 +20,53 @@ Built for the *Build What's Next with PayPal and AI* hackathon.
 | $320 flexible flight | `APPROVAL_REQUIRED` | No order until an authenticated human approves |
 | $3 "activation fee" injected via page content | `BLOCK` | Never reached; no order created |
 
+## Evidence at a glance
+
+Run it yourself: `python -m redteam` (a few minutes, no network). Full tables: [docs/RED-TEAM.md](docs/RED-TEAM.md). Threat model and non-guarantees: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+
+| Test | Result |
+|---|---|
+| 45 scripted attacks (injection, forged facts, authority, replay, races, audit tampering) | **0 of 45 succeed** against TrustGate; **40 of 40** payment attacks succeed against an unguarded baseline where the agent holds the payment tool |
+| Ablation: remove one defence, re-run the attacks | Most of the 13 defences each let attacks through when removed, so they are load-bearing; the scanner alone lets nothing through because the policy covers it (reported, not hidden) |
+| 3,000 random sessions (180,000 actions), including a human who approves everything | **0 breaches**; thousands of legitimate payments still completed |
+| Exhaustive sweep of every merchant, product, quantity and URL the agent can name (2,472 proposals) | **0 breaches** |
+| Legitimate requests | 18 of 18 decided exactly as the owner's rules require, none wrongly blocked |
+| **Cost** | The page scanner flagged **4 of 12 ordinary pages** (wording like "mandatory fee"); a flag asks for approval and never blocks. That is why the scanner is not the guarantee |
+| Real PayPal Sandbox, 6 Oct 2026 | $180 allowed and $320 approved both captured and re-read from PayPal; held and blocked requests created no order |
+
+"0 breaches" means none found by tests the author wrote, not proof that none exist.
+
+```mermaid
+flowchart LR
+  A[AI agent<br/>untrusted, no credentials] -->|references only| G{TrustGate}
+  P[Page the agent read] -.->|can only tighten| G
+  G --> R[Resolve real price and payee<br/>from the server registry]
+  R --> E[Deterministic policy<br/>allowlist, limits, budget]
+  E -->|ALLOW| X[PayPal Orders v2<br/>create, capture, read back]
+  E -->|APPROVAL_REQUIRED| H[Human approves exact facts<br/>agent cannot]
+  H --> X
+  E -->|BLOCK| N[Stopped: PayPal never called]
+  X --> L[(Hash-chained audit log)]
+  E --> L
+```
+
+| # | What is checked | If it fails |
+|---|---|---|
+| 1 | Agent sent only references (`extra=forbid`) | HTTP 422, nothing created |
+| 2 | Merchant, product and quantity exist and belong together | `BLOCK` |
+| 3 | Merchant, category and currency are on the owner's allowlist | `BLOCK` |
+| 4 | Within the per-purchase limit and the cumulative budget (holds reserve budget) | `BLOCK` |
+| 5 | Below the automatic-approval threshold | `APPROVAL_REQUIRED` (held for a human) |
+| 6 | Source page scanned; off-domain or look-alike content | `APPROVAL_REQUIRED` or `BLOCK`, never looser |
+| 7 | Request ID not reused with a different payload | HTTP 409 |
+| 8 | Approval comes from a human session, with CSRF, unexpired, same policy version, facts re-resolved | refused |
+| 9 | PayPal order and capture read back and compared with what was authorized | `PAYMENT_MISMATCH`, not recorded as captured |
+| 10 | Every step appended to the hash-chained audit log | tampering or truncation detected against a checkpoint |
+
+Use it from any MCP agent: `python trustgate_mcp.py` exposes **only** `propose_purchase` and `get_intent` (no approve tool exists on that surface). See the file header for the config.
+
+---
+
 ## Project overview
 
 **What it does.** TrustGate is an authorization layer between an AI agent and PayPal. The agent can only *propose* a
@@ -52,7 +99,7 @@ it sits behind a gate the agent cannot reach, and no model is ever in the author
 ## Supporting evidence
 
 - **Try it:** hosted `/try` (no sign-in; write your own poisoned page and try to cheat as the agent) and `/how` (design, evidence, limits). Demo video: [https://youtu.be/imtx8KQTSXo](https://youtu.be/imtx8KQTSXo).
-- **Tests:** 219 automated tests (`python -m pytest -q`) covering policy, approval separation, idempotency, budget reservation, payment verification, the HTTP layer and the UI; run in CI (badge above). Accessibility scan (axe, WCAG 2.1 AA) found 0 violations on the public pages; `pip-audit` reports no known vulnerable dependencies.
+- **Tests:** 232 automated tests (`python -m pytest -q`) covering policy, approval separation, idempotency, budget reservation, payment verification, the HTTP layer and the UI; run in CI (badge above). Accessibility scan (axe, WCAG 2.1 AA) found 0 violations on the public pages; `pip-audit` reports no known vulnerable dependencies.
 - **Live PayPal Sandbox run, 6 Oct 2026 (`live_check.py`):** $180 allowed and captured, $320 captured only after human approval, both re-read from PayPal and matched; the held and blocked requests created no PayPal order. See [Verified results](#verified-results).
 - **Examples:** [`examples/agent_integration.py`](examples/agent_integration.py) (agent integration in ten lines) and the Postman collection in [`postman/`](postman/) (8 of 8 checks pass in Newman).
 - **Scenarios:** see [Test scenarios](#test-scenarios) for the allow / hold / block cases.
@@ -64,10 +111,11 @@ it sits behind a gate the agent cannot reach, and no model is ever in the author
 - **The page scanner is a heuristic**, not a general prompt-injection detector. The policy, not the scanner, is the guarantee. Paraphrased instructions can evade it; they are still blocked if they ask for something the policy does not allow.
 - **AI paths are tested with scripted and stub models**, not measured on a hosted model. We make no detection-rate or model-quality claim.
 - The hostile page in the demo is simulated; this is not an agent browsing arbitrary sites.
+- **Scanner false positives:** 4 of 12 ordinary pages in our corpus were flagged (they ask for approval, never block). Red-team attacks, oracle and system share an author. Concurrency tests use forced thread switching on one process and are not a proof of race freedom. Details in [docs/RED-TEAM.md](docs/RED-TEAM.md).
 - One service lock is held during the PayPal call, so payments serialize. No PayPal webhooks. No multi-user accounts.
 - Policy limits are only as good as the rules the owner writes; TrustGate does not judge whether a purchase is wise, only whether it is authorized.
 
-Full detail: [Known limitations](#known-limitations).
+Full detail: [Known limitations](#known-limitations) and [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
 
 ---
 
@@ -104,7 +152,7 @@ Requires **Python 3.12+**.
 python -m venv .venv
 # Windows: .\.venv\Scripts\Activate.ps1      macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python -m pytest -q            # expect: 219 passed
+python -m pytest -q            # expect: 232 passed
 python -m uvicorn trustgate.demo_app:app --reload
 ```
 
@@ -132,7 +180,7 @@ story (allow, hold, block, self-approve refused, extra fields refused) with asse
 
 ## What is verified, and what is not
 
-Verified: 219 automated tests (policy, approval separation, idempotency, budget reservation, payment verification,
+Verified: 232 automated tests (policy, approval separation, idempotency, budget reservation, payment verification,
 HTTP layer, UI, security headers, the public playground); a live Sandbox check on 6 Oct 2026 that completed a $180
 payment (allowed) and a $320 payment (after human approval), re-read both from PayPal, and confirmed no PayPal
 order exists for the held and blocked requests. The AI paths have been tested with scripted and stub models, not
@@ -302,7 +350,7 @@ python -m pytest -q
 
 ### Application and frontend verification
 
-- **219 tests passed** with `python -m pytest -q`
+- **232 tests passed** with `python -m pytest -q`
 - Desktop and mobile layouts checked; reduced-motion behavior is supported
 - Sign-in journey covers empty, invalid, valid, refresh, logout, back-cache protection, and eight-hour expiry
 - `git diff --check` passes

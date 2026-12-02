@@ -2,10 +2,17 @@ name: ci
 on: [push, pull_request]
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
+        with: {python-version: "${{ matrix.python }}", cache: pip}
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+      - name: Red-team harness (fails the build if any attack gets through)
+        run: python -m redteam --quick

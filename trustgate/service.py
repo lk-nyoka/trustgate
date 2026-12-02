@@ -106,7 +106,19 @@ class AuditLog:
     def for_intent(self, intent_id):
         return [e for e in self.events if e["intent_id"] == intent_id]
 
-    def verify(self):
+    def head(self):
+        """A small checkpoint (event count + last hash). Store it somewhere the audit log's writer cannot
+        edit (a receipt, a ticket, an email); `verify(expected_head=...)` then also detects truncation."""
+        return {"length": len(self.events), "hash": self.events[-1]["hash"] if self.events else "0" * 64}
+
+    def verify(self, expected_head=None):
+        """True if the hash chain is intact. With `expected_head` (an earlier `head()`), also require that the
+        log still contains that checkpoint, so deleting the newest events is detected too."""
+        if expected_head is not None:
+            n = expected_head["length"]
+            at = self.events[n - 1]["hash"] if 0 < n <= len(self.events) else ("0" * 64 if n == 0 else None)
+            if at != expected_head["hash"]:
+                return False
         prev = "0" * 64
         for e in self.events:
             body = {k: v for k, v in e.items() if k != "hash"}
