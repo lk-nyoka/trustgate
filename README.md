@@ -153,7 +153,7 @@ Requires **Python 3.12+**.
 python -m venv .venv
 # Windows: .\.venv\Scripts\Activate.ps1      macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python -m pytest -q            # expect: 236 passed
+python -m pytest -q            # expect: 243 passed
 python -m uvicorn trustgate.demo_app:app --reload
 ```
 
@@ -351,7 +351,7 @@ python -m pytest -q
 
 ### Application and frontend verification
 
-- **236 tests passed** with `python -m pytest -q`
+- **243 tests passed** with `python -m pytest -q`
 - Desktop and mobile layouts checked; reduced-motion behavior is supported
 - Sign-in journey covers empty, invalid, valid, refresh, logout, back-cache protection, and eight-hour expiry
 - `git diff --check` passes
