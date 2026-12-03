@@ -29,7 +29,7 @@ class Clock:
 
 
 class Arena:
-    def __init__(self, payments=None, policy=None, http=True, mandate=None):
+    def __init__(self, payments=None, policy=None, http=True, mandate=None, require_mandate=False):
         self.clock = Clock()
         self.payments = payments or FakePayPal()
         self.policy = policy or make_policy()
@@ -59,6 +59,7 @@ class Arena:
             self.human_client.post("/login", data={"username": "alice", "password": "pw1"})
         for url, html in PAGES.items():
             self.pages.extra[url] = html
+        self.svc.require_mandate = require_mandate
         if mandate:
             self.svc.create_mandate(self.user1, self.policy.policy_id, mandate["items"],
                                     max_quantity=mandate.get("max_quantity", 1),

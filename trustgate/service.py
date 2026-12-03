@@ -139,6 +139,7 @@ class TrustService:
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.audit = AuditLog(self.clock, audit_path)
         self._intents = {}
+        self.require_mandate = False  # fail closed: with no active mandate, nothing is auto-approved
         self._mandates = {}  # policy_id -> the owner's current task mandate (what the user asked for)
         self._by_request = {}  # idempotency key -> (intent_id, canonical request hash)
         self._lock = threading.RLock()  # serialises propose/approve/decline/policy changes
@@ -240,7 +241,12 @@ class TrustService:
         """Tighten only. No active mandate: unchanged. Inside the mandate: unchanged. Outside: at least a human hold."""
         m = self._active_mandate(policy_id)
         if m is None:
-            return decision
+            rec["mandate_state"] = "none"
+            if not self.require_mandate or decision.decision != "ALLOW":
+                return decision
+            return replace(decision, decision="APPROVAL_REQUIRED",
+                           reasons=tuple(r for r in decision.reasons if r != "WITHIN_DELEGATED_LIMITS") + ("NO_TASK_MANDATE",),
+                           checks=decision.checks + (("A task mandate is required and none is active", "review"),))
         out = []
         if (facts.merchant_id, facts.product_id) not in m["allowed"]:
             out.append("OUTSIDE_TASK_MANDATE_PRODUCT")
@@ -250,6 +256,7 @@ class TrustService:
             out.append("OUTSIDE_TASK_MANDATE_AMOUNT")
         if self._mandate_uses(m) >= m["max_purchases"]:
             out.append("OUTSIDE_TASK_MANDATE_PURCHASE_COUNT")
+        rec["mandate_state"] = "outside" if out else "inside"
         if not out:
             rec["mandate_id"] = m["mandate_id"]
             return replace(decision, checks=decision.checks + (("Purchase matches the task mandate", "pass"),))
@@ -433,6 +440,7 @@ class TrustService:
                 "flags": [fl.__dict__ for fl in rec["flags"]], "expires_at": rec["expires_at"],
                 "checks": rec["checks"], "binding_checks": rec["binding_checks"],
                 "policy_id": rec["policy_id"], "policy_version": rec["policy_version"],
+                "mandate_state": rec.get("mandate_state", "none"),
                 "auto_approve_up_to": str(self.policies[rec["policy_id"]].auto_approve_up_to),
                 "order_id": pay.order_id if pay else None, "capture_id": pay.capture_id if pay else None}
 

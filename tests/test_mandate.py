@@ -117,3 +117,62 @@ def test_sweep_every_product_and_quantity_never_breaches_the_oracle():
                 for _ in range(repeat + 1):
                     a.propose(product, AIR, qty=qty)
                 assert a.violations() == [], (product, qty, repeat)
+
+
+# --- hardening (3 Dec 2026, after review) -------------------------------------------------------------------
+
+def test_require_mandate_mode_fails_closed_when_none_is_set_or_it_expired():
+    a = Arena(require_mandate=True)
+    _, d = a.propose(ECON)
+    assert d["decision"] == "APPROVAL_REQUIRED" and "NO_TASK_MANDATE" in d["reason_codes"]
+    b = Arena(require_mandate=True, mandate=dict(items=[(AIR, ECON)]))
+    assert b.propose(ECON)[1]["decision"] == "ALLOW"
+    b.clock.advance(61)                                   # mandate expired: no longer authorizes
+    _, d = b.propose(ECON)
+    assert d["decision"] == "APPROVAL_REQUIRED" and "NO_TASK_MANDATE" in d["reason_codes"]
+
+
+def test_mandate_state_is_visible_to_the_human_on_every_intent():
+    a = Arena()
+    _, d = a.propose(ECON)
+    assert a.svc.human_view(a.svc._intents[d["intent_id"]])["mandate_state"] == "none"
+    b = loose()
+    _, inside = b.propose(ECON)
+    _, outside = b.propose(FLEX)
+    assert b.svc.human_view(b.svc._intents[inside["intent_id"]])["mandate_state"] == "inside"
+    assert b.svc.human_view(b.svc._intents[outside["intent_id"]])["mandate_state"] == "outside"
+
+
+def test_a_mandate_wider_than_the_owner_limit_cannot_widen_the_limit():
+    a = Arena(mandate=dict(items=[(AIR, BIZ)], max_amount=5000))
+    _, d = a.propose(BIZ)
+    assert d["decision"] == "BLOCK" and a.payments.calls == []
+
+
+def test_concurrent_proposals_cannot_exceed_the_purchase_cap():
+    import threading
+    a = loose()
+    results = []
+
+    def go(i):
+        results.append(a.svc.propose_purchase("agent_key_1", AIR, ECON, 1, None, f"c{i}")["decision"])
+    threads = [threading.Thread(target=go, args=(i,)) for i in range(20)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert results.count("ALLOW") == 1 and len(a.payments.calls) == 1
+    assert a.violations() == []
+
+
+def test_a_loose_mandate_allows_exactly_what_it_names_this_is_a_documented_limit():
+    a = loose(items=[(AIR, ECON), (AIR, FLEX)], max_purchases=2, max_amount=400)
+    assert a.propose(FLEX)[1]["decision"] == "ALLOW"      # the user named it, so it is in the task
+    assert a.propose(ECON)[1]["decision"] == "ALLOW"
+    assert a.propose(ECON)[1]["decision"] == "APPROVAL_REQUIRED"
+
+
+def test_mandate_fuzz_is_clean_with_require_mandate_and_not_vacuous():
+    from redteam.ablations import applied
+    from redteam.fuzz import run_mandate_fuzz
+    assert run_mandate_fuzz(sessions=90, require_mandate=True)["violations"] == []
+    with applied("no_task_mandate"):
+        assert run_mandate_fuzz(sessions=60, require_mandate=True)["violations"]
