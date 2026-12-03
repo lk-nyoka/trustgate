@@ -85,3 +85,22 @@ def run_ablations():
                 crashes.append(a.id)
         out[name] = {"why": why, "breached_attacks": broke, "crashes": crashes}
     return out
+
+
+POLICY_LAYERS = ["no_merchant_allowlist", "no_amount_limits", "no_budget", "no_human_threshold", "no_currency_check",
+                 "no_task_mandate"]
+CONFIGS = {
+    "everything on (TrustGate)": [],
+    "scanner only (policy rules, limits, budget, mandate off)": POLICY_LAYERS,
+    "policy only (page scanner off)": ["no_page_scanner"],
+    "neither scanner nor policy rules (only the human-approval and payment-binding plumbing left)": POLICY_LAYERS + ["no_page_scanner"],
+}
+
+
+def run_configs():
+    """Attacks that get through when whole groups of defences are removed together."""
+    out = {}
+    for label, names in CONFIGS.items():
+        broke = [a.id for a in CATALOG if run_one(a, names)[0]]
+        out[label] = {"breached_attacks": broke, "n": len(CATALOG)}
+    return out

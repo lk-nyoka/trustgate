@@ -14,7 +14,7 @@ from trustgate.service import AuthError, AuthStore, TrustService
 
 
 def _evaluate_with(transform):
-    real = policy_mod.evaluate
+    real = service_mod.evaluate  # wraps whatever is installed now, so ablations compose
 
     def patched(policy, facts, spent, flags):
         p, f, s, fl = transform(policy, facts, spent, flags)
@@ -173,8 +173,8 @@ def _lock(stack):
 def applied(name):
     stack = ExitStack()
     try:
-        if name:
-            ABLATIONS[name][1](stack)
+        for n in ([name] if isinstance(name, str) else (name or [])):
+            ABLATIONS[n][1](stack)
         yield
     finally:
         stack.close()

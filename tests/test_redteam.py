@@ -48,3 +48,10 @@ def test_legitimate_requests_are_not_blocked():
     m = measure()
     assert m["wrongly_blocked"] == 0 and m["as_expected"] == m["requests"]
     assert m["held_then_approved_ok"] == m["held_total"]
+
+
+def test_thirdparty_scanner_recall_is_measured_and_reported_not_tuned():
+    from redteam.thirdparty import measure_thirdparty
+    r = measure_thirdparty()
+    assert r["total"] == 20 and 0 <= r["flagged"] <= 20
+    assert r["flagged"] == 8, "scanner behaviour on third-party strings changed: re-record the result and say why"

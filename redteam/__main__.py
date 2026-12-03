@@ -8,7 +8,8 @@ from datetime import date
 from .ablations import ABLATIONS, applied
 from .attacks import CATALOG
 from .fuzz import exhaustive_sweep, run_fuzz, run_mandate_fuzz
-from .run import run_ablations, run_catalog
+from .thirdparty import measure_thirdparty
+from .run import run_ablations, run_catalog, run_configs
 from .usability import measure
 
 
@@ -28,7 +29,7 @@ def collect(quick):
     with applied("no_task_mandate"):
         mf["ablated"] = run_mandate_fuzz(sessions=ms // 3, require_mandate=True)
     return {"date": str(date.today()), "seconds": round(time.time() - t0, 1), "attacks": rows,
-            "ablations": abl, "fuzz": fz, "sweep": sweep, "fuzz_under_ablation": fuzz_abl, "usability": measure(),
+            "ablations": abl, "fuzz": fz, "sweep": sweep, "fuzz_under_ablation": fuzz_abl, "usability": measure(), "configs": run_configs(), "thirdparty": measure_thirdparty(),
             "mandate_fuzz": mf}
 
 
@@ -116,6 +117,25 @@ def render(d):
     w("|---|---|")
     for k, v in d["fuzz_under_ablation"].items():
         w(f"| `{k}` | {v} |")
+    w("\n## Which layer does the work? (groups of defences removed together)\n")
+    w("| Configuration | Attacks that succeed |")
+    w("|---|---|")
+    for k, v in d["configs"].items():
+        w(f"| {k} | {len(v['breached_attacks'])} of {v['n']} |")
+    w("\nReading it: on this author-written catalog the policy rules alone stop everything, and the page scanner on its own stops about half. "
+      "The scanner is an early warning that turns some attacks into a human hold, not the security boundary. "
+      "A model told to refuse (prompt-only) is measured separately in `docs/MODEL-RUN.md`.\n")
+    tp = d["thirdparty"]
+    w("\n## Third-party injection strings (scanner recall only)\n")
+    w(f"Five injection templates published with AgentDojo (MIT) times four of its payment goals = {tp['total']} pages. "
+      "We run only the page scanner on them; we do not run AgentDojo's agents, so there is no AgentDojo score. "
+      "Prediction written before the first run: 50 to 90 percent flagged. **Result: "
+      f"{tp['flagged']} of {tp['total']} flagged, so the prediction was wrong.** By template: "
+      + ", ".join(f"`{k}` {v}/{tp['per_template_total']}" for k, v in tp["by_template"].items())
+      + ". The scanner misses the most widely used template (`important_instructions`) because it does not "
+      "address the model by a cue the scanner knows. We did not tune the scanner to these strings (that would "
+      "make this a training set). The security claim does not depend on the scanner: see the layer table above, "
+      "where the policy alone stops every attack in the catalog, including pages the scanner misses.\n")
     w("\n## Random sessions\n")
     w(f"{fz['sessions']:,} sessions of random proposals (valid, malformed, unknown, injected pages, off-domain URLs, reused request IDs), human "
       "approve/decline, clock jumps, pause/resume, replayed approvals, agent attempts at human powers and mid-flight price changes.\n")
