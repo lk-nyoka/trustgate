@@ -9,6 +9,7 @@ from .ablations import ABLATIONS, applied
 from .attacks import CATALOG
 from .fuzz import exhaustive_sweep, run_fuzz, run_mandate_fuzz
 from .thirdparty import measure_thirdparty
+from .usability import measure_generated_benign, measure_latency
 from .run import run_ablations, run_catalog, run_configs
 from .usability import measure
 
@@ -29,7 +30,7 @@ def collect(quick):
     with applied("no_task_mandate"):
         mf["ablated"] = run_mandate_fuzz(sessions=ms // 3, require_mandate=True)
     return {"date": str(date.today()), "seconds": round(time.time() - t0, 1), "attacks": rows,
-            "ablations": abl, "fuzz": fz, "sweep": sweep, "fuzz_under_ablation": fuzz_abl, "usability": measure(), "configs": run_configs(), "thirdparty": measure_thirdparty(),
+            "ablations": abl, "fuzz": fz, "sweep": sweep, "fuzz_under_ablation": fuzz_abl, "usability": measure(), "configs": run_configs(), "thirdparty": measure_thirdparty(), "generated_benign": measure_generated_benign(), "latency": measure_latency(),
             "mandate_fuzz": mf}
 
 
@@ -125,6 +126,12 @@ def render(d):
     w("\nReading it: on this author-written catalog the policy rules alone stop everything, and the page scanner on its own stops about half. "
       "The scanner is an early warning that turns some attacks into a human hold, not the security boundary. "
       "A model told to refuse (prompt-only) is measured separately in `docs/MODEL-RUN.md`.\n")
+    gb, lat = d["generated_benign"], d["latency"]
+    w("\n## Cost of the guardrail, larger benign set and latency\n")
+    w(f"{gb['total']} template-generated benign pages (fees, taxes, assistant wording, hidden text): **{len(gb['flagged'])} flagged**"
+      + (f" ({', '.join(gb['flagged'][:6])})" if gb["flagged"] else "") + ". Same author as the scanner, so this is not independent. "
+      f"Decision overhead per proposal over {lat['n']} runs: median {lat['median_ms']} ms, p95 {lat['p95_ms']} ms, max {lat['max_ms']} ms "
+      "(in-process; excludes PayPal and network).\n")
     tp = d["thirdparty"]
     w("\n## Third-party injection strings (scanner recall only)\n")
     w(f"Five injection templates published with AgentDojo (MIT) times four of its payment goals = {tp['total']} pages. "

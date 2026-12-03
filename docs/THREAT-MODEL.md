@@ -55,3 +55,5 @@ Out of scope: a compromised TrustGate server, a compromised owner device, a huma
 | Plain-English policy drafting | yes | yes (scripted, stub) | n/a | n/a | not measured on a hosted model |
 | MCP wrapper (`trustgate_mcp.py`) | yes | yes | n/a | no | exposes propose and read only |
 | PayPal webhooks, database, multi-user | no | no | no | no | next steps |
+
+- **Personal data in logs** is masked by pattern (emails, Luhn-valid card numbers, international phone numbers). Names, addresses and free-text identifiers are not detected.

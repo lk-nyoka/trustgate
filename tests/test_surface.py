@@ -70,3 +70,10 @@ def test_clickjacking_and_sniffing_headers_on_human_pages():
     r = c.get(f"/approvals/{d['intent_id']}")
     assert r.headers["X-Frame-Options"] == "DENY" and "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
     assert r.headers["X-Content-Type-Options"] == "nosniff" and "no-store" in r.headers["Cache-Control"]
+
+
+def test_generated_benign_set_and_latency_are_measured():
+    from redteam.usability import GENERATED_BENIGN, measure_generated_benign, measure_latency
+    r = measure_generated_benign()
+    assert r["total"] == len(GENERATED_BENIGN) == 40 and len(r["flagged"]) <= 4
+    assert measure_latency(n=20)["p95_ms"] < 200
