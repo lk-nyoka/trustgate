@@ -322,10 +322,6 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
     workspaces: optional DemoWorkspaces. When given (hosted review mode) every login gets its own
     isolated TrustService and `svc` is ignored; all state below resolves per request."""
     app = FastAPI(title="TrustGate", docs_url=None, redoc_url=None)
-    from .redact import install_log_redaction, register_secret
-    install_log_redaction()
-    for _secret in (csrf_secret, admin_key, demo_agent_key):
-        register_secret(_secret)
     base_agent_key, base_runner = demo_agent_key, assistant_runner
     drafter = policy_drafter or ScriptedDrafter()
     if hardening is not None:  # rate limits, security headers, request logs (see hardening.py)
@@ -502,16 +498,9 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
     @app.post("/api/login")
     async def api_login(request: Request):
         """JSON login. Sets the session cookie and returns a CSRF token."""
-        try:
-            body = await request.json()
-        except ValueError:
-            body = None
-        if not isinstance(body, dict):
-            return JSONResponse({"detail": "Send a JSON object with username and password"}, status_code=400)
-        username, password = body.get("username"), body.get("password")
-        entry = users.get(username) if isinstance(username, str) else None
-        if (not entry or not isinstance(password, str)
-                or not hmac.compare_digest(entry[1].encode(), password.encode())):
+        body = await request.json()
+        entry = users.get(body.get("username") or "")
+        if not entry or not hmac.compare_digest(entry[1], body.get("password") or ""):
             return JSONResponse({"detail": "Invalid credentials"}, status_code=401)
         try:
             token, ttl = start_session(request, entry[0])
@@ -836,49 +825,6 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
                 svc.revoke_policy(token, policy.policy_id)
         return {"ok": True}
 
-    @app.post("/api/mandate")
-    async def api_mandate(request: Request):
-        """Human only: say what THIS task may buy. An agent key has no session, so it gets 401."""
-        token, user = human(request)
-        if not user:
-            return JSONResponse({"detail": "auth required"}, status_code=401)
-        try:
-            body = await request.json()
-        except ValueError:
-            body = None
-        if not isinstance(body, dict):
-            return JSONResponse({"detail": "Send a JSON object"}, status_code=400)
-        if not csrf_ok(token, body.get("csrf")):
-            return JSONResponse({"detail": "bad CSRF token"}, status_code=403)
-        items = body.get("items")
-        if not isinstance(items, list) or not all(isinstance(i, (list, tuple)) and len(i) == 2
-                                                  and all(isinstance(x, str) for x in i) for i in items):
-            return JSONResponse({"detail": "items must be [[merchant_reference, product_reference], ...]"}, status_code=400)
-        try:
-            policy = next(pol for pol in svc.policies.values() if pol.user_id == user)
-            mid = svc.create_mandate(token, policy.policy_id, [tuple(i) for i in items],
-                                     max_quantity=body.get("max_quantity", 1), max_purchases=body.get("max_purchases", 1),
-                                     max_amount=body.get("max_amount"), minutes=body.get("minutes", 60))
-        except (StopIteration, ApprovalError) as exc:
-            return JSONResponse({"detail": str(exc) or "no policy"}, status_code=400)
-        return {"ok": True, "mandate_id": mid}
-
-    @app.post("/api/mandate/revoke")
-    async def api_mandate_revoke(request: Request):
-        token, user = human(request)
-        if not user:
-            return JSONResponse({"detail": "auth required"}, status_code=401)
-        try:
-            body = await request.json()
-        except ValueError:
-            body = None
-        if not isinstance(body, dict) or not csrf_ok(token, body.get("csrf")):
-            return JSONResponse({"detail": "bad CSRF token"}, status_code=403)
-        for policy in list(svc.policies.values()):
-            if policy.user_id == user:
-                svc.revoke_mandate(token, policy.policy_id)
-        return {"ok": True}
-
     # ── Serve React static build (production) ─────────────────────────────
     import pathlib
     static_dir = pathlib.Path(__file__).parent / "static"
@@ -931,7 +877,7 @@ def create_app(svc, users, csrf_secret, admin_key=None, cookie_secure=False,
             except ApprovalError:
                 return err("not found", 404)
             events = svc.get_audit(intent_id)
-        return {"chain_valid": svc.audit.verify(), "head": svc.audit.head(), "events": jsonable_encoder(events)}
+        return {"chain_valid": svc.audit.verify(), "events": jsonable_encoder(events)}
 
     # ── Human decision endpoints ───────────────────────────────────────────
     @app.post("/v1/approvals/{intent_id}")

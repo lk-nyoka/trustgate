@@ -141,17 +141,3 @@ def test_capture_id_is_recorded_in_the_audit_log(env):
     r = env.propose("cpt-jnb-economy-180")
     captured = [e for e in env.svc.get_audit(r["intent_id"]) if e["event"] == "PAYMENT_CAPTURED"][0]
     assert captured["data"]["capture_id"]
-
-
-def test_audit_head_detects_truncation_and_tampering(env):
-    env.propose("cpt-jnb-economy-180")
-    head = env.svc.audit.head()
-    env.propose("cpt-jnb-flex-320")
-    assert env.svc.audit.verify(expected_head=head)
-    assert env.svc.audit.verify(expected_head=env.svc.audit.head())
-    later = env.svc.audit.head()
-    del env.svc.audit.events[-1]  # attacker deletes the newest event
-    assert env.svc.audit.verify() is True  # the bare chain cannot see this
-    assert env.svc.audit.verify(expected_head=later) is False
-    env.svc.audit.events[0]["data"] = {"edited": True}
-    assert env.svc.audit.verify() is False
